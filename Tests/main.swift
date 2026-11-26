@@ -868,7 +868,8 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
               "quote": { "last": 85.14, "performance": 1.56, "performancePct": 1.8665, "isoCurrency": "EUR", "market": { "codeExchange": "STU" } },
               "quoteList": {
                 "list": [
-                  { "last": 85.25, "performance": 0.88, "performancePct": 1.043, "isoCurrency": "EUR", "market": { "codeExchange": "GAT" } }
+                  { "last": 85.54, "performance": 1.17, "performancePct": 1.3867, "isoCurrency": "EUR", "market": { "codeExchange": "GAT" } },
+                  { "last": 85.44, "performance": 1.78, "performancePct": 2.1277, "isoCurrency": "EUR", "market": { "codeExchange": "LSX" } }
                 ]
               }
             }
@@ -895,7 +896,8 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     assertEqual(first.count, 3)
     assertEqual(first[0].asset, .btc)
     assertEqual(first[1].asset, .lyx018)
-    assertEqual(first[1].price, 85.25, "Should prefer Tradegate BSX (GAT) from quoteList over Stuttgart top-level quote")
+    assertEqual(first[1].price, 85.44, "Should prefer LS Exchange (LSX) from quoteList over GAT/STU")
+    assertEqual(first[1].formattedChangePercent, "+2.13%")
     assertEqual(first[2].asset, .lyx0q9)
     assertEqual(first[2].price, 4.8015)
     assertEqual(MockURLProtocol.recordedRequests.count, 3)

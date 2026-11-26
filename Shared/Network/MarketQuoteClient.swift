@@ -128,8 +128,8 @@ public final class MarketQuoteClient {
         return try Self.parseChartResponse(data: data, asset: asset, now: now)
     }
     
-    /// Parses an Onvista fund snapshot response, preferring the Tradegate BSX (`GAT`) exchange
-    /// so daily changes reflect 08:00-22:00 CET trading consistent with Onvista.
+    /// Parses an Onvista fund snapshot response, preferring LS Exchange (`LSX`, matching Onvista/L&S)
+    /// and falling back to Tradegate BSX (`GAT`) or EUR listings.
     public static func parseOnvistaResponse(data: Data, asset: MarketAsset, now: Date = Date()) throws -> MarketQuote {
         let decoded = try JSONDecoder().decode(OnvistaSnapshotEnvelope.self, from: data)
         var candidates: [OnvistaQuote] = []
@@ -140,11 +140,12 @@ public final class MarketQuoteClient {
             candidates.append(topQuote)
         }
         
+        let lsExchange = candidates.first(where: { $0.market?.codeExchange == "LSX" && ($0.last ?? 0) > 0 })
         let tradegate = candidates.first(where: { $0.market?.codeExchange == "GAT" && ($0.last ?? 0) > 0 })
         let eurFallback = candidates.first(where: { $0.isoCurrency == "EUR" && ($0.last ?? 0) > 0 })
         let anyFallback = candidates.first(where: { ($0.last ?? 0) > 0 })
         
-        guard let selected = tradegate ?? eurFallback ?? anyFallback,
+        guard let selected = lsExchange ?? tradegate ?? eurFallback ?? anyFallback,
               let last = selected.last,
               last.isFinite,
               last > 0 else {
