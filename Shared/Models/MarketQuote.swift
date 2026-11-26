@@ -44,6 +44,7 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
     public let asset: MarketAsset
     public let price: Double
     public let previousClose: Double
+    public let secondaryChangePercent: Double?
     public let marketTime: Date
     public let fetchedAt: Date
     
@@ -51,6 +52,7 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
         asset: MarketAsset,
         price: Double,
         previousClose: Double,
+        secondaryChangePercent: Double? = nil,
         marketTime: Date = Date(),
         fetchedAt: Date = Date()
     ) {
@@ -58,6 +60,7 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
         self.asset = asset
         self.price = price
         self.previousClose = previousClose
+        self.secondaryChangePercent = secondaryChangePercent
         self.marketTime = marketTime
         self.fetchedAt = fetchedAt
     }
@@ -98,8 +101,16 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
     }
     
     public var formattedChangePercent: String {
-        let absVal = abs(changePercent)
-        let sign = changePercent >= 0 ? "+" : "-"
+        Self.formatChangePercent(changePercent)
+    }
+    
+    public var formattedSecondaryChangePercent: String? {
+        secondaryChangePercent.map(Self.formatChangePercent)
+    }
+    
+    public static func formatChangePercent(_ value: Double) -> String {
+        let absVal = abs(value)
+        let sign = value >= 0 ? "+" : "-"
         let decimals = absVal >= 10.0 ? 1 : 2
         return String(format: "%@%.\(decimals)f%%", sign, absVal)
     }
@@ -107,7 +118,7 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
     public static var previewMocks: [MarketQuote] {
         let now = Date()
         return [
-            MarketQuote(asset: .btc, price: 60671.48, previousClose: 60378.20, marketTime: now, fetchedAt: now),
+            MarketQuote(asset: .btc, price: 60671.48, previousClose: 60378.20, secondaryChangePercent: 0.61, marketTime: now, fetchedAt: now),
             MarketQuote(asset: .lyx018, price: 85.21, previousClose: 79.17, marketTime: now, fetchedAt: now),
             MarketQuote(asset: .lyx0q9, price: 4.80, previousClose: 4.85, marketTime: now, fetchedAt: now)
         ]

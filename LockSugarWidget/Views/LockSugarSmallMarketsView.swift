@@ -97,18 +97,30 @@ public struct LockSugarSmallMarketsView: View {
                     .monospacedDigit()
                     .foregroundColor(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.65)
                 
                 HStack(spacing: 1) {
                     Text(quote.trendArrowSymbol)
                         .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(changeColor)
                     Text(quote.formattedChangePercent)
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .monospacedDigit()
+                        .foregroundColor(changeColor)
+                    
+                    if let secondaryText = quote.formattedSecondaryChangePercent,
+                       let secondaryVal = quote.secondaryChangePercent {
+                        Text("/")
+                            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                            .foregroundColor(.secondary)
+                        Text(secondaryText)
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundColor(secondaryVal >= 0 ? .green : .red)
+                    }
                 }
-                .foregroundColor(changeColor)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.6)
             } else {
                 Text("--")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))

@@ -755,11 +755,12 @@ runTest("MarketQuote.formattingAndChangePercent") {
     assertEqual(MarketAsset.lyx0q9.displayName, "S&P 500")
     
     let now = Date()
-    let btc = MarketQuote(asset: .btc, price: 60671.48, previousClose: 60378.20, marketTime: now, fetchedAt: now)
+    let btc = MarketQuote(asset: .btc, price: 60671.48, previousClose: 60378.20, secondaryChangePercent: -0.32, marketTime: now, fetchedAt: now)
     assertEqual(btc.formattedPrice, "$60,671")
     assertEqual(btc.trendArrowSymbol, "▲")
     assertTrue(btc.isPositive)
     assertEqual(btc.formattedChangePercent, "+0.49%")
+    assertEqual(btc.formattedSecondaryChangePercent, "-0.32%")
     
     let lyx018 = MarketQuote(asset: .lyx018, price: 85.21, previousClose: 79.17, marketTime: now, fetchedAt: now)
     assertEqual(lyx018.formattedPrice, "€85.21")
@@ -882,6 +883,8 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
             """.data(using: .utf8)!
         } else if urlStr.contains("BTC-USD") {
             payload = makeChartJSON(61000, 60000)
+        } else if urlStr.contains("BTC-EUR") {
+            payload = makeChartJSON(55500, 55000)
         } else if urlStr.contains("LSMC.DE") {
             payload = makeChartJSON(85.0, 80.0)
         } else {
@@ -895,23 +898,26 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     let first = await client.fetchQuotesIfNeeded(now: t0)
     assertEqual(first.count, 3)
     assertEqual(first[0].asset, .btc)
+    assertEqual(first[0].formattedChangePercent, "+1.67%")
+    assertEqual(first[0].formattedSecondaryChangePercent, "+0.91%")
     assertEqual(first[1].asset, .lyx018)
     assertEqual(first[1].price, 85.44, "Should prefer LS Exchange (LSX) from quoteList over GAT/STU")
     assertEqual(first[1].formattedChangePercent, "+2.13%")
+    assertEqual(first[1].formattedSecondaryChangePercent, nil)
     assertEqual(first[2].asset, .lyx0q9)
     assertEqual(first[2].price, 4.8015)
-    assertEqual(MockURLProtocol.recordedRequests.count, 3)
+    assertEqual(MockURLProtocol.recordedRequests.count, 4)
     
     // Within 15 minutes (10 min later): must serve from cache with 0 new requests
     let t10m = t0.addingTimeInterval(10 * 60)
     let cached = await client.fetchQuotesIfNeeded(now: t10m)
     assertEqual(cached.count, 3)
-    assertEqual(MockURLProtocol.recordedRequests.count, 3)
+    assertEqual(MockURLProtocol.recordedRequests.count, 4)
     
     // Force refresh within 15 minutes (e.g. widget tap): must bypass cache and fetch fresh quotes
     let forced = await client.fetchQuotesIfNeeded(now: t10m, forceRefresh: true)
     assertEqual(forced.count, 3)
-    assertEqual(MockURLProtocol.recordedRequests.count, 6)
+    assertEqual(MockURLProtocol.recordedRequests.count, 8)
     
     // After 15 minutes from forced refresh (16 min later) with network failure: must attempt Onvista + Yahoo fallback and gracefully fall back to cache
     MockURLProtocol.requestHandler = { request in
@@ -921,8 +927,8 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     let t26m = t10m.addingTimeInterval(16 * 60)
     let fallback = await client.fetchQuotesIfNeeded(now: t26m)
     assertEqual(fallback.count, 3)
-    // 1 (BTC Yahoo) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 5 new requests (total 11)
-    assertEqual(MockURLProtocol.recordedRequests.count, 11)
+    // 2 (BTC-USD + BTC-EUR) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 6 new requests (total 14)
+    assertEqual(MockURLProtocol.recordedRequests.count, 14)
     assertEqual(fallback[0].price, 61000)
     
     // Onvista failure alone must fall back to Yahoo Xetra for ETFs

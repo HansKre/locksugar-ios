@@ -88,6 +88,20 @@ public final class MarketQuoteClient {
                 return try await fetchYahooQuote(for: asset, now: now)
             }
         }
+        if asset == .btc {
+            async let usdQuote = fetchYahooChart(symbol: asset.yahooSymbol, asset: asset, now: now)
+            async let eurQuote = try? fetchYahooChart(symbol: "BTC-EUR", asset: asset, now: now)
+            let primary = try await usdQuote
+            let secondary = await eurQuote
+            return MarketQuote(
+                asset: primary.asset,
+                price: primary.price,
+                previousClose: primary.previousClose,
+                secondaryChangePercent: secondary?.changePercent,
+                marketTime: primary.marketTime,
+                fetchedAt: primary.fetchedAt
+            )
+        }
         return try await fetchYahooQuote(for: asset, now: now)
     }
     
@@ -110,7 +124,11 @@ public final class MarketQuoteClient {
     }
     
     public func fetchYahooQuote(for asset: MarketAsset, now: Date = Date()) async throws -> MarketQuote {
-        guard let encoded = asset.yahooSymbol.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+        try await fetchYahooChart(symbol: asset.yahooSymbol, asset: asset, now: now)
+    }
+    
+    public func fetchYahooChart(symbol: String, asset: MarketAsset, now: Date = Date()) async throws -> MarketQuote {
+        guard let encoded = symbol.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "https://query1.finance.yahoo.com/v8/finance/chart/\(encoded)?interval=1d&range=7d") else {
             throw MarketQuoteError.invalidURL
         }
