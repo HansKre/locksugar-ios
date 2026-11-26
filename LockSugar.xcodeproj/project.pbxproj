@@ -45,6 +45,13 @@
 		C8D42362C6DCB72055789058 /* LockSugarWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBA547C759F68582A788A0A /* LockSugarWidget.swift */; };
 		DB3FE8AB1AAC6B3202F6AE07 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBB60BDF8D6D36C993136551 /* KeychainHelper.swift */; };
 		F703878382498CAC9E538BB5 /* LibreLinkUpClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5093B2A83B09727A76D86493 /* LibreLinkUpClient.swift */; };
+		B1C2D3E4F5A6010000000002 /* MarketQuote.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5A6010000000001 /* MarketQuote.swift */; };
+		B1C2D3E4F5A6010000000003 /* MarketQuote.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5A6010000000001 /* MarketQuote.swift */; };
+		B1C2D3E4F5A6010000000004 /* MarketQuote.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5A6010000000001 /* MarketQuote.swift */; };
+		B2C2D3E4F5A6010000000002 /* MarketQuoteClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */; };
+		B2C2D3E4F5A6010000000003 /* MarketQuoteClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */; };
+		B2C2D3E4F5A6010000000004 /* MarketQuoteClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */; };
+		B3C2D3E4F5A6010000000003 /* LockSugarSmallMarketsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C2D3E4F5A6010000000001 /* LockSugarSmallMarketsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -110,6 +117,9 @@
 		ECE42ACE8637B2D3CFED4CCD /* LibreLinkUpResponses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibreLinkUpResponses.swift; sourceTree = "<group>"; };
 		F955C906CBA9F49D1C7D72C3 /* LockSugarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockSugarApp.swift; sourceTree = "<group>"; };
 		FFF709D907028C5EDFD2A202 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B1C2D3E4F5A6010000000001 /* MarketQuote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketQuote.swift; sourceTree = "<group>"; };
+		B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketQuoteClient.swift; sourceTree = "<group>"; };
+		B3C2D3E4F5A6010000000001 /* LockSugarSmallMarketsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockSugarSmallMarketsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -119,6 +129,7 @@
 				02810BCFE26B0C8140BCD629 /* GlucoseReading.swift */,
 				ECE42ACE8637B2D3CFED4CCD /* LibreLinkUpResponses.swift */,
 				F1A1B2C3D4E5F60100000001 /* GlucoseActivityAttributes.swift */,
+				B1C2D3E4F5A6010000000001 /* MarketQuote.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -165,6 +176,7 @@
 			children = (
 				7F624EF8E942E759674DAA8F /* CryptoUtils.swift */,
 				5093B2A83B09727A76D86493 /* LibreLinkUpClient.swift */,
+				B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */,
 			);
 			path = Network;
 			sourceTree = "<group>";
@@ -206,6 +218,7 @@
 				6BA3499585112A723204EF0F /* LockSugarCircularView.swift */,
 				06AF96AFDA8EF1711AAD8DC4 /* LockSugarInlineView.swift */,
 				8A8C8307D2DB9148DCE2F297 /* LockSugarRectangularView.swift */,
+				B3C2D3E4F5A6010000000001 /* LockSugarSmallMarketsView.swift */,
 				A1B2C3D4E5F6012345678902 /* LockSugarSystemSmallView.swift */,
 			);
 			path = Views;
@@ -358,6 +371,8 @@
 				9EDBD200666DD86D91F23989 /* LibreLinkUpResponses.swift in Sources */,
 				9110FB2A8BB5DACC47463225 /* MockURLProtocol.swift in Sources */,
 				7B1F717118D0BE12E59CD251 /* SharedStorage.swift in Sources */,
+				B1C2D3E4F5A6010000000002 /* MarketQuote.swift in Sources */,
+				B2C2D3E4F5A6010000000002 /* MarketQuoteClient.swift in Sources */,
 				9CB73ED639966282411D97C5 /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -374,10 +389,13 @@
 				0533D0FCF100627F1879470E /* LockSugarCircularView.swift in Sources */,
 				08B8DC06F4B5865C3435327D /* LockSugarInlineView.swift in Sources */,
 				1A107F56F17D701510AD393A /* LockSugarRectangularView.swift in Sources */,
+				B3C2D3E4F5A6010000000003 /* LockSugarSmallMarketsView.swift in Sources */,
 				A1B2C3D4E5F6012345678901 /* LockSugarSystemSmallView.swift in Sources */,
 				C8D42362C6DCB72055789058 /* LockSugarWidget.swift in Sources */,
 				C68D452B8AF5C056FC5D0C46 /* LockSugarWidgetBundle.swift in Sources */,
 				8A042371E11B17118F6C16B6 /* SharedStorage.swift in Sources */,
+				B1C2D3E4F5A6010000000003 /* MarketQuote.swift in Sources */,
+				B2C2D3E4F5A6010000000003 /* MarketQuoteClient.swift in Sources */,
 				F1A1B2C3D4E5F60100000003 /* GlucoseActivityAttributes.swift in Sources */,
 				F2A1B2C3D4E5F60100000002 /* LockSugarLiveActivity.swift in Sources */,
 			);
@@ -396,6 +414,8 @@
 				5EBB8C2775B1AEC03A51D8AD /* LibreLinkUpResponses.swift in Sources */,
 				119BF9B0BA597DB8A01B34CF /* LockSugarApp.swift in Sources */,
 				0B6E7154FD6E8D97C1769816 /* SharedStorage.swift in Sources */,
+				B1C2D3E4F5A6010000000004 /* MarketQuote.swift in Sources */,
+				B2C2D3E4F5A6010000000004 /* MarketQuoteClient.swift in Sources */,
 				350E9DE4B28D79FB15848AD4 /* WidgetSetupInstructionsView.swift in Sources */,
 				F1A1B2C3D4E5F60100000002 /* GlucoseActivityAttributes.swift in Sources */,
 				F3A1B2C3D4E5F60100000002 /* LiveActivityManager.swift in Sources */,

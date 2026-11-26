@@ -13,6 +13,7 @@ public struct GlucoseEntry: TimelineEntry {
     public let historyDurationHours: Double
     public let widgetURL: URL?
     public let insulinTimerURL: URL?
+    public let marketQuotes: [MarketQuote]
     
     public var delta: Double? {
         explicitDelta ?? GlucoseReading.calculateDelta(current: reading, history: history)
@@ -29,7 +30,8 @@ public struct GlucoseEntry: TimelineEntry {
         isDynamicYAxisEnabled: Bool = true,
         historyDurationHours: Double = SharedStorage.defaultChartHistoryDurationHours,
         widgetURL: URL? = nil,
-        insulinTimerURL: URL? = nil
+        insulinTimerURL: URL? = nil,
+        marketQuotes: [MarketQuote] = []
     ) {
         self.date = date
         self.reading = reading
@@ -42,18 +44,22 @@ public struct GlucoseEntry: TimelineEntry {
         self.historyDurationHours = historyDurationHours
         self.widgetURL = widgetURL
         self.insulinTimerURL = insulinTimerURL
+        self.marketQuotes = marketQuotes
     }
 }
 
 public struct GlucoseTimelineProvider: TimelineProvider {
     public let client: LibreLinkUpClient
+    public let marketClient: MarketQuoteClient
     public let storage: SharedStorage
     
     public init(
         client: LibreLinkUpClient = .shared,
+        marketClient: MarketQuoteClient = .shared,
         storage: SharedStorage = .shared
     ) {
         self.client = client
+        self.marketClient = marketClient
         self.storage = storage
     }
     
@@ -71,7 +77,8 @@ public struct GlucoseTimelineProvider: TimelineProvider {
             isDynamicYAxisEnabled: storage.isDynamicYAxisEnabled,
             historyDurationHours: storage.chartHistoryDurationHours,
             widgetURL: storage.widgetLaunchURL,
-            insulinTimerURL: storage.insulinTimerLaunchURL
+            insulinTimerURL: storage.insulinTimerLaunchURL,
+            marketQuotes: MarketQuote.previewMocks
         )
     }
     
@@ -84,6 +91,7 @@ public struct GlucoseTimelineProvider: TimelineProvider {
         let history = storage.cachedGlucoseHistory.isEmpty ? GlucoseReading.previewHistory : storage.cachedGlucoseHistory
         let reading = rawReading.resolvingTrendArrow(with: history)
         let forecast = GlucoseForecastCalculator.calculateProjection(from: history, current: reading, minutesAhead: 30)
+        let quotes = storage.cachedMarketQuotes?.quotes ?? MarketQuote.previewMocks
         let entry = GlucoseEntry(
             date: Date(),
             reading: reading,
@@ -94,22 +102,31 @@ public struct GlucoseTimelineProvider: TimelineProvider {
             isDynamicYAxisEnabled: storage.isDynamicYAxisEnabled,
             historyDurationHours: storage.chartHistoryDurationHours,
             widgetURL: storage.widgetLaunchURL,
-            insulinTimerURL: storage.insulinTimerLaunchURL
+            insulinTimerURL: storage.insulinTimerLaunchURL,
+            marketQuotes: quotes
         )
         completion(entry)
     }
     
     public func getTimeline(in context: Context, completion: @escaping (Timeline<GlucoseEntry>) -> Void) {
         Task {
-            var reading: GlucoseReading? = storage.cachedGlucoseReading
+            async let readingTask: GlucoseReading? = {
+                do {
+                    return try await client.fetchCurrentReading()
+                } catch {
+                    return storage.cachedGlucoseReading
+                }
+            }()
             
-            do {
-                let freshReading = try await client.fetchCurrentReading()
-                reading = freshReading
-            } catch {
-                // If network fetch fails, use cached reading
-                reading = storage.cachedGlucoseReading
-            }
+            async let quotesTask: [MarketQuote] = {
+                guard context.family == .systemSmall else {
+                    return storage.cachedMarketQuotes?.quotes ?? []
+                }
+                return await marketClient.fetchQuotesIfNeeded()
+            }()
+            
+            let reading = await readingTask
+            let marketQuotes = await quotesTask
             
             let history = storage.cachedGlucoseHistory.isEmpty && reading == nil ? GlucoseReading.previewHistory : storage.cachedGlucoseHistory
             let resolvedReading = reading?.resolvingTrendArrow(with: history)
@@ -124,7 +141,8 @@ public struct GlucoseTimelineProvider: TimelineProvider {
                 isDynamicYAxisEnabled: storage.isDynamicYAxisEnabled,
                 historyDurationHours: storage.chartHistoryDurationHours,
                 widgetURL: storage.widgetLaunchURL,
-                insulinTimerURL: storage.insulinTimerLaunchURL
+                insulinTimerURL: storage.insulinTimerLaunchURL,
+                marketQuotes: marketQuotes
             )
             let reloadDate = TimelineScheduler.calculateNextReloadDate(for: resolvedReading?.timestamp, from: Date())
             
@@ -144,9 +162,9 @@ struct LockSugarWidgetEntryView: View {
     
     private var targetWidgetURL: URL? {
         switch family {
-        case .systemMedium, .systemSmall:
+        case .systemMedium:
             return nil
-        case .accessoryCircular, .accessoryInline:
+        case .systemSmall, .accessoryCircular, .accessoryInline:
             return entry.widgetURL
         case .accessoryRectangular:
             // Handled via inner 50/50 Links in LockSugarRectangularView
@@ -178,13 +196,18 @@ struct LockSugarWidgetEntryView: View {
                     useZoneColors: false
                 )
             case .systemSmall:
-                LockSugarSmallView(
+                LockSugarSmallMarketsView(
                     reading: entry.reading,
                     history: entry.history,
                     delta: entry.delta,
+                    forecast: entry.forecast,
                     targetLow: entry.targetLow,
-                    targetHigh: entry.targetHigh
+                    targetHigh: entry.targetHigh,
+                    isDynamicYAxisEnabled: entry.isDynamicYAxisEnabled,
+                    historyDurationHours: entry.historyDurationHours,
+                    marketQuotes: entry.marketQuotes
                 )
+                .padding(10)
             case .systemMedium:
                 LockSugarMediumView(
                     reading: entry.reading,
@@ -196,6 +219,7 @@ struct LockSugarWidgetEntryView: View {
                     isDynamicYAxisEnabled: entry.isDynamicYAxisEnabled,
                     historyDurationHours: entry.historyDurationHours
                 )
+                .padding(16)
             default:
                 LockSugarCircularView(reading: entry.reading, delta: entry.delta)
             }
@@ -214,11 +238,7 @@ private extension View {
                 self.containerBackground(for: .widget) {
                     Color.clear
                 }
-            case .systemSmall:
-                self.containerBackground(for: .widget) {
-                    Color.containerBackground(for: reading?.zone ?? .normal)
-                }
-            case .systemMedium:
+            case .systemSmall, .systemMedium:
                 self.containerBackground(for: .widget) {
                     Color(UIColor.secondarySystemBackground)
                 }
@@ -229,6 +249,16 @@ private extension View {
             }
         } else {
             self
+        }
+    }
+}
+
+private extension WidgetConfiguration {
+    func disableContentMarginsIfAvailable() -> some WidgetConfiguration {
+        if #available(iOS 17.0, *) {
+            return self.contentMarginsDisabled()
+        } else {
+            return self
         }
     }
 }
@@ -251,5 +281,6 @@ public struct LockSugarWidget: Widget {
             .systemSmall,
             .systemMedium
         ])
+        .disableContentMarginsIfAvailable()
     }
 }
