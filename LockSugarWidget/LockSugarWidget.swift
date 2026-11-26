@@ -229,6 +229,14 @@ struct LockSugarWidgetEntryView: View {
     }
 }
 
+private struct HomeWidgetContainerBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+    
+    var body: some View {
+        colorScheme == .dark ? Color.black : Color(UIColor.secondarySystemBackground)
+    }
+}
+
 private extension View {
     @ViewBuilder
     func applyContainerBackgroundIfAvailable(family: WidgetFamily, reading: GlucoseReading?) -> some View {
@@ -240,11 +248,11 @@ private extension View {
                 }
             case .systemSmall, .systemMedium:
                 self.containerBackground(for: .widget) {
-                    Color(UIColor.secondarySystemBackground)
+                    HomeWidgetContainerBackground()
                 }
             default:
                 self.containerBackground(for: .widget) {
-                    Color(UIColor.secondarySystemBackground)
+                    HomeWidgetContainerBackground()
                 }
             }
         } else {
