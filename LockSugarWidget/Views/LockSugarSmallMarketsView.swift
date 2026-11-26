@@ -42,35 +42,39 @@ public struct LockSugarSmallMarketsView: View {
             let separatorBlockHeight: CGFloat = 9
             let halfHeight = max(0, (geometry.size.height - separatorBlockHeight) / 2.0)
             
-            VStack(spacing: 0) {
-                LockSugarRectangularView(
-                    reading: reading,
-                    history: history,
-                    delta: delta,
-                    forecast: forecast,
-                    targetLow: targetLow,
-                    targetHigh: targetHigh,
-                    isDynamicYAxisEnabled: isDynamicYAxisEnabled,
-                    historyDurationHours: historyDurationHours,
-                    insulinTimerURL: nil,
-                    libre3URL: nil,
-                    useZoneColors: true
-                )
-                .frame(height: halfHeight)
-                
-                Divider()
-                    .padding(.vertical, 4)
-                
+            Button(intent: RefreshMarketsIntent()) {
                 VStack(spacing: 0) {
-                    ForEach(MarketAsset.allCases) { asset in
-                        let quote = marketQuotes.first(where: { $0.asset == asset })
-                        marketRow(asset: asset, quote: quote)
-                            .frame(maxHeight: .infinity)
+                    LockSugarRectangularView(
+                        reading: reading,
+                        history: history,
+                        delta: delta,
+                        forecast: forecast,
+                        targetLow: targetLow,
+                        targetHigh: targetHigh,
+                        isDynamicYAxisEnabled: isDynamicYAxisEnabled,
+                        historyDurationHours: historyDurationHours,
+                        insulinTimerURL: nil,
+                        libre3URL: nil,
+                        useZoneColors: true
+                    )
+                    .frame(height: halfHeight)
+                    
+                    Divider()
+                        .padding(.vertical, 4)
+                    
+                    VStack(spacing: 0) {
+                        ForEach(MarketAsset.allCases) { asset in
+                            let quote = marketQuotes.first(where: { $0.asset == asset })
+                            marketRow(asset: asset, quote: quote)
+                                .frame(maxHeight: .infinity)
+                        }
                     }
+                    .frame(height: halfHeight)
                 }
-                .frame(height: halfHeight)
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .contentShape(Rectangle())
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
+            .buttonStyle(.plain)
         }
     }
     

@@ -162,9 +162,9 @@ struct LockSugarWidgetEntryView: View {
     
     private var targetWidgetURL: URL? {
         switch family {
-        case .systemMedium:
+        case .systemMedium, .systemSmall:
             return nil
-        case .systemSmall, .accessoryCircular, .accessoryInline:
+        case .accessoryCircular, .accessoryInline:
             return entry.widgetURL
         case .accessoryRectangular:
             // Handled via inner 50/50 Links in LockSugarRectangularView

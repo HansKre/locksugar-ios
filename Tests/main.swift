@@ -906,16 +906,21 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     assertEqual(cached.count, 3)
     assertEqual(MockURLProtocol.recordedRequests.count, 3)
     
-    // After 15 minutes (16 min later) with network failure: must attempt Onvista + Yahoo fallback and gracefully fall back to cache
+    // Force refresh within 15 minutes (e.g. widget tap): must bypass cache and fetch fresh quotes
+    let forced = await client.fetchQuotesIfNeeded(now: t10m, forceRefresh: true)
+    assertEqual(forced.count, 3)
+    assertEqual(MockURLProtocol.recordedRequests.count, 6)
+    
+    // After 15 minutes from forced refresh (16 min later) with network failure: must attempt Onvista + Yahoo fallback and gracefully fall back to cache
     MockURLProtocol.requestHandler = { request in
         let resp = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!
         return (resp, Data())
     }
-    let t16m = t0.addingTimeInterval(16 * 60)
-    let fallback = await client.fetchQuotesIfNeeded(now: t16m)
+    let t26m = t10m.addingTimeInterval(16 * 60)
+    let fallback = await client.fetchQuotesIfNeeded(now: t26m)
     assertEqual(fallback.count, 3)
-    // 1 (BTC Yahoo) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 5 new requests (total 8)
-    assertEqual(MockURLProtocol.recordedRequests.count, 8)
+    // 1 (BTC Yahoo) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 5 new requests (total 11)
+    assertEqual(MockURLProtocol.recordedRequests.count, 11)
     assertEqual(fallback[0].price, 61000)
     
     // Onvista failure alone must fall back to Yahoo Xetra for ETFs
@@ -929,7 +934,7 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
         let resp = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         return (resp, payload)
     }
-    let yahooFallback = await client.fetchQuotesIfNeeded(now: t0.addingTimeInterval(35 * 60))
+    let yahooFallback = await client.fetchQuotesIfNeeded(now: t26m.addingTimeInterval(20 * 60))
     assertEqual(yahooFallback.count, 3)
     assertEqual(yahooFallback[1].price, 85.0)
     assertEqual(yahooFallback[2].price, 4.80)

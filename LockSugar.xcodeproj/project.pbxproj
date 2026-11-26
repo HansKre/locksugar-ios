@@ -52,6 +52,7 @@
 		B2C2D3E4F5A6010000000003 /* MarketQuoteClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */; };
 		B2C2D3E4F5A6010000000004 /* MarketQuoteClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */; };
 		B3C2D3E4F5A6010000000003 /* LockSugarSmallMarketsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C2D3E4F5A6010000000001 /* LockSugarSmallMarketsView.swift */; };
+		B4C2D3E4F5A6010000000003 /* RefreshMarketsIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C2D3E4F5A6010000000001 /* RefreshMarketsIntent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -120,6 +121,7 @@
 		B1C2D3E4F5A6010000000001 /* MarketQuote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketQuote.swift; sourceTree = "<group>"; };
 		B2C2D3E4F5A6010000000001 /* MarketQuoteClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketQuoteClient.swift; sourceTree = "<group>"; };
 		B3C2D3E4F5A6010000000001 /* LockSugarSmallMarketsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockSugarSmallMarketsView.swift; sourceTree = "<group>"; };
+		B4C2D3E4F5A6010000000001 /* RefreshMarketsIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshMarketsIntent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -166,9 +168,18 @@
 				4FBA547C759F68582A788A0A /* LockSugarWidget.swift */,
 				E3CD2494A83E2270457FC23E /* LockSugarWidgetBundle.swift */,
 				F2A1B2C3D4E5F60100000001 /* LockSugarLiveActivity.swift */,
+				B4C2D3E4F5A6010000000002 /* Intents */,
 				C8746DCE3EBC01F8426438F5 /* Views */,
 			);
 			path = LockSugarWidget;
+			sourceTree = "<group>";
+		};
+		B4C2D3E4F5A6010000000002 /* Intents */ = {
+			isa = PBXGroup;
+			children = (
+				B4C2D3E4F5A6010000000001 /* RefreshMarketsIntent.swift */,
+			);
+			path = Intents;
 			sourceTree = "<group>";
 		};
 		6A0DF80CAD5C9CC45497BEA9 /* Network */ = {
@@ -390,6 +401,7 @@
 				08B8DC06F4B5865C3435327D /* LockSugarInlineView.swift in Sources */,
 				1A107F56F17D701510AD393A /* LockSugarRectangularView.swift in Sources */,
 				B3C2D3E4F5A6010000000003 /* LockSugarSmallMarketsView.swift in Sources */,
+				B4C2D3E4F5A6010000000003 /* RefreshMarketsIntent.swift in Sources */,
 				A1B2C3D4E5F6012345678901 /* LockSugarSystemSmallView.swift in Sources */,
 				C8D42362C6DCB72055789058 /* LockSugarWidget.swift in Sources */,
 				C68D452B8AF5C056FC5D0C46 /* LockSugarWidgetBundle.swift in Sources */,
