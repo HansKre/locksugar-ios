@@ -749,4 +749,152 @@ runTest("GlucoseReading.trendArrowDefinitions") {
     assertEqual(defNil.id, 3)
 }
 
+runTest("MarketQuote.formattingAndChangePercent") {
+    let now = Date()
+    let btc = MarketQuote(asset: .btc, price: 60671.48, previousClose: 60378.20, marketTime: now, fetchedAt: now)
+    assertEqual(btc.formattedPrice, "$60,671")
+    assertEqual(btc.trendArrowSymbol, "▲")
+    assertTrue(btc.isPositive)
+    assertEqual(btc.formattedChangePercent, "+0.49%")
+    
+    let lyx018 = MarketQuote(asset: .lyx018, price: 85.21, previousClose: 79.17, marketTime: now, fetchedAt: now)
+    assertEqual(lyx018.formattedPrice, "€85.21")
+    assertEqual(lyx018.trendArrowSymbol, "▲")
+    assertEqual(lyx018.formattedChangePercent, "+7.63%")
+    
+    let lyx0q9 = MarketQuote(asset: .lyx0q9, price: 4.80, previousClose: 5.40, marketTime: now, fetchedAt: now)
+    assertEqual(lyx0q9.formattedPrice, "€4.80")
+    assertEqual(lyx0q9.trendArrowSymbol, "▼")
+    assertFalse(lyx0q9.isPositive)
+    assertEqual(lyx0q9.formattedChangePercent, "-11.1%")
+}
+
+runTest("MarketQuoteClient.parseWeekdayWeekendAndPreOpen") {
+    // 1. Weekend scenario: Saturday Nov 28, 2026 -> latest marketTime & bar are Friday Nov 27 (86.0 vs Thursday 80.0 = +7.5%)
+    //    Thursday timestamp: 2026-11-26 08:00 UTC (1795680000), Friday timestamp: 2026-11-27 08:00 UTC (1795766400)
+    //    regularMarketTime: Friday 2026-11-27 16:30 UTC (1795797000)
+    let weekendJSON = """
+    {
+      "chart": {
+        "result": [{
+          "meta": {
+            "regularMarketPrice": 86.0,
+            "regularMarketTime": 1795797000,
+            "chartPreviousClose": 75.0,
+            "exchangeTimezoneName": "Europe/Berlin"
+          },
+          "timestamp": [1795593600, 1795680000, 1795766400],
+          "indicators": {
+            "quote": [{
+              "close": [78.0, 80.0, 86.0]
+            }]
+          }
+        }]
+      }
+    }
+    """.data(using: .utf8)!
+    let weekendQuote = try MarketQuoteClient.parseChartResponse(data: weekendJSON, asset: .lyx018)
+    assertEqual(weekendQuote.price, 86.0)
+    assertEqual(weekendQuote.previousClose, 80.0, "Weekend must compare Friday close against Thursday close, not chartPreviousClose")
+    assertEqual(weekendQuote.formattedChangePercent, "+7.50%")
+    
+    // 2. Early Monday open before Monday daily bar is emitted:
+    //    last bar is Friday 2026-11-27 08:00 UTC (1795766400), regularMarketTime is Monday 2026-11-30 08:05 UTC (1796025900)
+    let mondayEarlyJSON = """
+    {
+      "chart": {
+        "result": [{
+          "meta": {
+            "regularMarketPrice": 4.95,
+            "regularMarketTime": 1796025900,
+            "chartPreviousClose": 4.50,
+            "exchangeTimezoneName": "Europe/Berlin"
+          },
+          "timestamp": [1795680000, 1795766400],
+          "indicators": {
+            "quote": [{
+              "close": [4.65, 4.80]
+            }]
+          }
+        }]
+      }
+    }
+    """.data(using: .utf8)!
+    let mondayQuote = try MarketQuoteClient.parseChartResponse(data: mondayEarlyJSON, asset: .lyx0q9)
+    assertEqual(mondayQuote.price, 4.95)
+    assertEqual(mondayQuote.previousClose, 4.80, "New trading day before bar exists must compare against Friday close")
+}
+
+await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
+    MockURLProtocol.reset()
+    let suiteName = "MarketQuoteClientTests_\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defaults.removePersistentDomain(forName: suiteName)
+    let storage = SharedStorage(userDefaults: defaults)
+    let client = MarketQuoteClient(session: MockURLProtocol.makeMockSession(), storage: storage)
+    
+    let makeChartJSON: (Double, Double) -> Data = { price, prev in
+        """
+        {
+          "chart": {
+            "result": [{
+              "meta": {
+                "regularMarketPrice": \(price),
+                "regularMarketTime": 1795693312,
+                "exchangeTimezoneName": "UTC"
+              },
+              "timestamp": [1795564800, 1795651200],
+              "indicators": {
+                "quote": [{
+                  "close": [\(prev), \(price)]
+                }]
+              }
+            }]
+          }
+        }
+        """.data(using: .utf8)!
+    }
+    
+    MockURLProtocol.requestHandler = { request in
+        let urlStr = request.url?.absoluteString ?? ""
+        let payload: Data
+        if urlStr.contains("BTC-USD") {
+            payload = makeChartJSON(61000, 60000)
+        } else if urlStr.contains("LSMC.DE") {
+            payload = makeChartJSON(85.0, 80.0)
+        } else {
+            payload = makeChartJSON(4.80, 4.75)
+        }
+        let resp = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        return (resp, payload)
+    }
+    
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    let first = await client.fetchQuotesIfNeeded(now: t0)
+    assertEqual(first.count, 3)
+    assertEqual(first[0].asset, .btc)
+    assertEqual(first[1].asset, .lyx018)
+    assertEqual(first[2].asset, .lyx0q9)
+    assertEqual(MockURLProtocol.recordedRequests.count, 3)
+    
+    // Within 15 minutes (10 min later): must serve from cache with 0 new requests
+    let t10m = t0.addingTimeInterval(10 * 60)
+    let cached = await client.fetchQuotesIfNeeded(now: t10m)
+    assertEqual(cached.count, 3)
+    assertEqual(MockURLProtocol.recordedRequests.count, 3)
+    
+    // After 15 minutes (16 min later) with network failure: must attempt fetch and gracefully fall back to cache
+    MockURLProtocol.requestHandler = { request in
+        let resp = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!
+        return (resp, Data())
+    }
+    let t16m = t0.addingTimeInterval(16 * 60)
+    let fallback = await client.fetchQuotesIfNeeded(now: t16m)
+    assertEqual(fallback.count, 3)
+    assertEqual(MockURLProtocol.recordedRequests.count, 6)
+    assertEqual(fallback[0].price, 61000)
+    
+    defaults.removePersistentDomain(forName: suiteName)
+}
+
 print("=== All Tests Passed Successfully ===")
