@@ -9,6 +9,17 @@ Ultra-minimalist native iOS application and Lock Screen WidgetKit accessory disp
   - **Apple CarPlay & Home Screen (`systemSmall`)**: Driver-optimized card displaying glucose value, directional trend arrow, reading time, and delta change on an adaptive container background.
   - **Lock Screen Accessories (`accessoryCircular`, `accessoryInline`, `accessoryRectangular`)**: Ultra-glanceable glucose numbers and trend charts directly on your Lock Screen.
 
+## Local
+
+So erlaubst du die App
+Öffne Einstellungen → Allgemein → VPN & Geräteverwaltung (je nach iOS-Version auch „Profile & Geräteverwaltung“).
+
+Tippe unter Unternehmens-App auf den Namen des Entwicklers bzw. Unternehmensprofils.
+
+Wähle „[Entwickler] vertrauen“ und bestätige.
+
+Öffne die App erneut; sie sollte jetzt starten.
+
 ## Project Structure
 
 ```
