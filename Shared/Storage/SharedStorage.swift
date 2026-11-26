@@ -8,6 +8,27 @@ public final class SharedStorage {
     public static let defaultMinimumVersion = "4.16.0"
     public static let defaultChartHistoryDurationHours: Double = 3.0
     
+    public struct ChartHistoryDurationOption: Identifiable, Equatable {
+        public let hours: Double
+        public let label: String
+        public var id: Double { hours }
+        
+        public init(hours: Double, label: String) {
+            self.hours = hours
+            self.label = label
+        }
+    }
+    
+    public static let chartHistoryDurationOptions: [ChartHistoryDurationOption] = [
+        ChartHistoryDurationOption(hours: 2.0, label: "2 Hours"),
+        ChartHistoryDurationOption(hours: 3.0, label: "3 Hours (Default)"),
+        ChartHistoryDurationOption(hours: 4.0, label: "4 Hours"),
+        ChartHistoryDurationOption(hours: 6.0, label: "6 Hours"),
+        ChartHistoryDurationOption(hours: 8.0, label: "8 Hours"),
+        ChartHistoryDurationOption(hours: 10.0, label: "10 Hours"),
+        ChartHistoryDurationOption(hours: 12.0, label: "12 Hours")
+    ]
+    
     public enum Key {
         public static let accountIdHash = "locksugar_account_id_hash"
         public static let patientId = "locksugar_patient_id"

@@ -937,4 +937,17 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     defaults.removePersistentDomain(forName: suiteName)
 }
 
+runTest("SharedStorage.chartHistoryDurationOptions") {
+    let hours = SharedStorage.chartHistoryDurationOptions.map(\.hours)
+    assertEqual(hours, [2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0])
+    assertEqual(
+        SharedStorage.chartHistoryDurationOptions.first(where: { $0.hours == 8.0 })?.label,
+        "8 Hours"
+    )
+    assertEqual(
+        SharedStorage.chartHistoryDurationOptions.first(where: { $0.hours == 10.0 })?.label,
+        "10 Hours"
+    )
+}
+
 print("=== All Tests Passed Successfully ===")

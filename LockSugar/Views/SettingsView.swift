@@ -38,11 +38,9 @@ public struct SettingsView: View {
                         get: { viewModel.chartHistoryDurationHours },
                         set: { viewModel.setChartHistoryDurationHours($0) }
                     )) {
-                        Text("2 Hours").tag(2.0)
-                        Text("3 Hours (Default)").tag(3.0)
-                        Text("4 Hours").tag(4.0)
-                        Text("6 Hours").tag(6.0)
-                        Text("12 Hours").tag(12.0)
+                        ForEach(SharedStorage.chartHistoryDurationOptions) { option in
+                            Text(option.label).tag(option.hours)
+                        }
                     } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
