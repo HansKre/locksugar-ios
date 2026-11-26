@@ -1,0 +1,117 @@
+import Foundation
+
+public enum MarketAsset: String, CaseIterable, Codable, Identifiable {
+    case btc
+    case lyx018
+    case lyx0q9
+    
+    public var id: String { yahooSymbol }
+    
+    public var displayName: String {
+        switch self {
+        case .btc: return "BTC"
+        case .lyx018: return "LYX018"
+        case .lyx0q9: return "LYX0Q9"
+        }
+    }
+    
+    public var yahooSymbol: String {
+        switch self {
+        case .btc: return "BTC-USD"
+        case .lyx018: return "LSMC.DE"
+        case .lyx0q9: return "LYP5.DE"
+        }
+    }
+    
+    public var currencySymbol: String {
+        switch self {
+        case .btc: return "$"
+        case .lyx018, .lyx0q9: return "€"
+        }
+    }
+}
+
+public struct MarketQuote: Codable, Equatable, Identifiable {
+    public let id: String
+    public let asset: MarketAsset
+    public let price: Double
+    public let previousClose: Double
+    public let marketTime: Date
+    public let fetchedAt: Date
+    
+    public init(
+        asset: MarketAsset,
+        price: Double,
+        previousClose: Double,
+        marketTime: Date = Date(),
+        fetchedAt: Date = Date()
+    ) {
+        self.id = asset.yahooSymbol
+        self.asset = asset
+        self.price = price
+        self.previousClose = previousClose
+        self.marketTime = marketTime
+        self.fetchedAt = fetchedAt
+    }
+    
+    public var changePercent: Double {
+        guard previousClose > 0 else { return 0.0 }
+        return ((price - previousClose) / previousClose) * 100.0
+    }
+    
+    public var isPositive: Bool {
+        changePercent >= 0
+    }
+    
+    public var trendArrowSymbol: String {
+        if changePercent > 0.005 {
+            return "▲"
+        } else if changePercent < -0.005 {
+            return "▼"
+        } else {
+            return "▶"
+        }
+    }
+    
+    public var formattedPrice: String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = true
+        if price >= 1000 {
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 0
+        } else {
+            formatter.minimumFractionDigits = 2
+            formatter.maximumFractionDigits = 2
+        }
+        let numberString = formatter.string(from: NSNumber(value: price)) ?? String(format: "%.2f", price)
+        return "\(asset.currencySymbol)\(numberString)"
+    }
+    
+    public var formattedChangePercent: String {
+        let absVal = abs(changePercent)
+        let sign = changePercent >= 0 ? "+" : "-"
+        let decimals = absVal >= 10.0 ? 1 : 2
+        return String(format: "%@%.\(decimals)f%%", sign, absVal)
+    }
+    
+    public static var previewMocks: [MarketQuote] {
+        let now = Date()
+        return [
+            MarketQuote(asset: .btc, price: 60671.48, previousClose: 60378.20, marketTime: now, fetchedAt: now),
+            MarketQuote(asset: .lyx018, price: 85.21, previousClose: 79.17, marketTime: now, fetchedAt: now),
+            MarketQuote(asset: .lyx0q9, price: 4.80, previousClose: 4.85, marketTime: now, fetchedAt: now)
+        ]
+    }
+}
+
+public struct MarketQuoteCache: Codable, Equatable {
+    public let quotes: [MarketQuote]
+    public let fetchedAt: Date
+    
+    public init(quotes: [MarketQuote], fetchedAt: Date) {
+        self.quotes = quotes
+        self.fetchedAt = fetchedAt
+    }
+}

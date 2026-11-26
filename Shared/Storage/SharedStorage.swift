@@ -23,6 +23,7 @@ public final class SharedStorage {
         public static let widgetTapAction = "locksugar_widget_tap_action"
         public static let widgetTapCustomURL = "locksugar_widget_tap_custom_url"
         public static let insulinShortcutName = "locksugar_insulin_shortcut_name"
+        public static let cachedMarketQuotes = "locksugar_cached_market_quotes"
     }
     
     public let userDefaults: UserDefaults
@@ -75,6 +76,20 @@ public final class SharedStorage {
                 userDefaults.set(data, forKey: Key.cachedGlucoseHistory)
             } else {
                 userDefaults.removeObject(forKey: Key.cachedGlucoseHistory)
+            }
+        }
+    }
+    
+    public var cachedMarketQuotes: MarketQuoteCache? {
+        get {
+            guard let data = userDefaults.data(forKey: Key.cachedMarketQuotes) else { return nil }
+            return try? JSONDecoder().decode(MarketQuoteCache.self, from: data)
+        }
+        set {
+            if let newValue = newValue, let data = try? JSONEncoder().encode(newValue) {
+                userDefaults.set(data, forKey: Key.cachedMarketQuotes)
+            } else {
+                userDefaults.removeObject(forKey: Key.cachedMarketQuotes)
             }
         }
     }
@@ -258,5 +273,6 @@ public final class SharedStorage {
         userDefaults.removeObject(forKey: Key.widgetTapAction)
         userDefaults.removeObject(forKey: Key.widgetTapCustomURL)
         userDefaults.removeObject(forKey: Key.insulinShortcutName)
+        userDefaults.removeObject(forKey: Key.cachedMarketQuotes)
     }
 }
