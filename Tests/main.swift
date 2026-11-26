@@ -750,6 +750,10 @@ runTest("GlucoseReading.trendArrowDefinitions") {
 }
 
 runTest("MarketQuote.formattingAndChangePercent") {
+    assertEqual(MarketAsset.btc.displayName, "BTC")
+    assertEqual(MarketAsset.lyx018.displayName, "SEMIC")
+    assertEqual(MarketAsset.lyx0q9.displayName, "S&P 500")
+    
     let now = Date()
     let btc = MarketQuote(asset: .btc, price: 60671.48, previousClose: 60378.20, marketTime: now, fetchedAt: now)
     assertEqual(btc.formattedPrice, "$60,671")
@@ -858,7 +862,24 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     MockURLProtocol.requestHandler = { request in
         let urlStr = request.url?.absoluteString ?? ""
         let payload: Data
-        if urlStr.contains("BTC-USD") {
+        if urlStr.contains("api.onvista.de/api/v1/funds/19930156") {
+            payload = """
+            {
+              "quote": { "last": 85.14, "performance": 1.56, "performancePct": 1.8665, "isoCurrency": "EUR", "market": { "codeExchange": "STU" } },
+              "quoteList": {
+                "list": [
+                  { "last": 85.25, "performance": 0.88, "performancePct": 1.043, "isoCurrency": "EUR", "market": { "codeExchange": "GAT" } }
+                ]
+              }
+            }
+            """.data(using: .utf8)!
+        } else if urlStr.contains("api.onvista.de/api/v1/funds/84105513") {
+            payload = """
+            {
+              "quote": { "last": 4.8015, "performance": 0.0324, "performancePct": 0.6794, "isoCurrency": "EUR", "market": { "codeExchange": "GAT" } }
+            }
+            """.data(using: .utf8)!
+        } else if urlStr.contains("BTC-USD") {
             payload = makeChartJSON(61000, 60000)
         } else if urlStr.contains("LSMC.DE") {
             payload = makeChartJSON(85.0, 80.0)
@@ -874,7 +895,9 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     assertEqual(first.count, 3)
     assertEqual(first[0].asset, .btc)
     assertEqual(first[1].asset, .lyx018)
+    assertEqual(first[1].price, 85.25, "Should prefer Tradegate BSX (GAT) from quoteList over Stuttgart top-level quote")
     assertEqual(first[2].asset, .lyx0q9)
+    assertEqual(first[2].price, 4.8015)
     assertEqual(MockURLProtocol.recordedRequests.count, 3)
     
     // Within 15 minutes (10 min later): must serve from cache with 0 new requests
@@ -883,7 +906,7 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     assertEqual(cached.count, 3)
     assertEqual(MockURLProtocol.recordedRequests.count, 3)
     
-    // After 15 minutes (16 min later) with network failure: must attempt fetch and gracefully fall back to cache
+    // After 15 minutes (16 min later) with network failure: must attempt Onvista + Yahoo fallback and gracefully fall back to cache
     MockURLProtocol.requestHandler = { request in
         let resp = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!
         return (resp, Data())
@@ -891,8 +914,25 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     let t16m = t0.addingTimeInterval(16 * 60)
     let fallback = await client.fetchQuotesIfNeeded(now: t16m)
     assertEqual(fallback.count, 3)
-    assertEqual(MockURLProtocol.recordedRequests.count, 6)
+    // 1 (BTC Yahoo) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 5 new requests (total 8)
+    assertEqual(MockURLProtocol.recordedRequests.count, 8)
     assertEqual(fallback[0].price, 61000)
+    
+    // Onvista failure alone must fall back to Yahoo Xetra for ETFs
+    MockURLProtocol.requestHandler = { request in
+        let urlStr = request.url?.absoluteString ?? ""
+        if urlStr.contains("api.onvista.de") {
+            let resp = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!
+            return (resp, Data())
+        }
+        let payload = urlStr.contains("BTC-USD") ? makeChartJSON(62000, 60000) : (urlStr.contains("LSMC.DE") ? makeChartJSON(85.0, 80.0) : makeChartJSON(4.80, 4.75))
+        let resp = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        return (resp, payload)
+    }
+    let yahooFallback = await client.fetchQuotesIfNeeded(now: t0.addingTimeInterval(35 * 60))
+    assertEqual(yahooFallback.count, 3)
+    assertEqual(yahooFallback[1].price, 85.0)
+    assertEqual(yahooFallback[2].price, 4.80)
     
     defaults.removePersistentDomain(forName: suiteName)
 }

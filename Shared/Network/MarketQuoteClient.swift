@@ -80,6 +80,36 @@ public final class MarketQuoteClient {
     }
     
     public func fetchQuote(for asset: MarketAsset, now: Date = Date()) async throws -> MarketQuote {
+        if let entityId = asset.onvistaEntityId {
+            do {
+                return try await fetchOnvistaQuote(entityId: entityId, asset: asset, now: now)
+            } catch {
+                // Fallback to Yahoo Finance (Xetra) if Onvista is unavailable
+                return try await fetchYahooQuote(for: asset, now: now)
+            }
+        }
+        return try await fetchYahooQuote(for: asset, now: now)
+    }
+    
+    public func fetchOnvistaQuote(entityId: String, asset: MarketAsset, now: Date = Date()) async throws -> MarketQuote {
+        guard let url = URL(string: "https://api.onvista.de/api/v1/funds/\(entityId)/snapshot") else {
+            throw MarketQuoteError.invalidURL
+        }
+        
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw MarketQuoteError.invalidResponse
+        }
+        
+        return try Self.parseOnvistaResponse(data: data, asset: asset, now: now)
+    }
+    
+    public func fetchYahooQuote(for asset: MarketAsset, now: Date = Date()) async throws -> MarketQuote {
         guard let encoded = asset.yahooSymbol.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "https://query1.finance.yahoo.com/v8/finance/chart/\(encoded)?interval=1d&range=7d") else {
             throw MarketQuoteError.invalidURL
@@ -96,6 +126,61 @@ public final class MarketQuoteClient {
         }
         
         return try Self.parseChartResponse(data: data, asset: asset, now: now)
+    }
+    
+    /// Parses an Onvista fund snapshot response, preferring the Tradegate BSX (`GAT`) exchange
+    /// so daily changes reflect 08:00-22:00 CET trading consistent with Onvista.
+    public static func parseOnvistaResponse(data: Data, asset: MarketAsset, now: Date = Date()) throws -> MarketQuote {
+        let decoded = try JSONDecoder().decode(OnvistaSnapshotEnvelope.self, from: data)
+        var candidates: [OnvistaQuote] = []
+        if let list = decoded.quoteList?.list {
+            candidates.append(contentsOf: list)
+        }
+        if let topQuote = decoded.quote {
+            candidates.append(topQuote)
+        }
+        
+        let tradegate = candidates.first(where: { $0.market?.codeExchange == "GAT" && ($0.last ?? 0) > 0 })
+        let eurFallback = candidates.first(where: { $0.isoCurrency == "EUR" && ($0.last ?? 0) > 0 })
+        let anyFallback = candidates.first(where: { ($0.last ?? 0) > 0 })
+        
+        guard let selected = tradegate ?? eurFallback ?? anyFallback,
+              let last = selected.last,
+              last.isFinite,
+              last > 0 else {
+            throw MarketQuoteError.missingChartData
+        }
+        
+        let previousClose: Double
+        if let perf = selected.performance, (last - perf).isFinite, (last - perf) > 0 {
+            previousClose = last - perf
+        } else if let pct = selected.performancePct, (1.0 + pct / 100.0) > 0 {
+            previousClose = last / (1.0 + pct / 100.0)
+        } else {
+            previousClose = last
+        }
+        
+        let marketTime = parseISO8601(selected.datetimeLast) ?? now
+        
+        return MarketQuote(
+            asset: asset,
+            price: last,
+            previousClose: previousClose,
+            marketTime: marketTime,
+            fetchedAt: now
+        )
+    }
+    
+    private static func parseISO8601(_ value: String?) -> Date? {
+        guard let value = value else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: value) {
+            return date
+        }
+        let standard = ISO8601DateFormatter()
+        standard.formatOptions = [.withInternetDateTime]
+        return standard.date(from: value)
     }
     
     /// Parses a Yahoo Finance v8 chart response and resolves the previous trading-day close
@@ -215,4 +300,28 @@ private struct YahooChartIndicators: Decodable {
 
 private struct YahooChartQuote: Decodable {
     let close: [Double?]?
+}
+
+// MARK: - Onvista Decodable Models
+
+private struct OnvistaSnapshotEnvelope: Decodable {
+    let quote: OnvistaQuote?
+    let quoteList: OnvistaQuoteList?
+}
+
+private struct OnvistaQuoteList: Decodable {
+    let list: [OnvistaQuote]?
+}
+
+private struct OnvistaQuote: Decodable {
+    let last: Double?
+    let performance: Double?
+    let performancePct: Double?
+    let datetimeLast: String?
+    let isoCurrency: String?
+    let market: OnvistaMarket?
+}
+
+private struct OnvistaMarket: Decodable {
+    let codeExchange: String?
 }

@@ -10,8 +10,8 @@ public enum MarketAsset: String, CaseIterable, Codable, Identifiable {
     public var displayName: String {
         switch self {
         case .btc: return "BTC"
-        case .lyx018: return "LYX018"
-        case .lyx0q9: return "LYX0Q9"
+        case .lyx018: return "SEMIC"
+        case .lyx0q9: return "S&P 500"
         }
     }
     
@@ -20,6 +20,14 @@ public enum MarketAsset: String, CaseIterable, Codable, Identifiable {
         case .btc: return "BTC-USD"
         case .lyx018: return "LSMC.DE"
         case .lyx0q9: return "LYP5.DE"
+        }
+    }
+    
+    public var onvistaEntityId: String? {
+        switch self {
+        case .btc: return nil
+        case .lyx018: return "19930156"
+        case .lyx0q9: return "84105513"
         }
     }
     
