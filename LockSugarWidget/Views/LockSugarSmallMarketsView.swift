@@ -183,15 +183,16 @@ public struct LockSugarSmallMarketsView: View {
     @ViewBuilder
     private func portfolioDailyGainRow(summary: PortfolioSummary?) -> some View {
         HStack(spacing: 4) {
-            Text("1_BTC")
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                .foregroundColor(.primary)
-                .lineLimit(1)
-                .layoutPriority(1)
-            
-            Spacer(minLength: 2)
-            
             if let summary = summary {
+                Text(summary.formattedTotalValue)
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                
+                Spacer(minLength: 2)
+                
                 signedPairBlock(
                     totalText: summary.formattedTotalGain,
                     totalPositive: summary.totalDayGain >= 0,
@@ -201,9 +202,7 @@ public struct LockSugarSmallMarketsView: View {
                     secondPositive: summary.btcDayGain >= 0
                 )
             } else {
-                Text("--")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .foregroundColor(.secondary)
+                portfolioPlaceholderRow(label: "Portfolio")
             }
         }
     }
@@ -221,21 +220,25 @@ public struct LockSugarSmallMarketsView: View {
                 
                 Spacer(minLength: 2)
                 
-                Text(summary.formattedTotalPercent)
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(summary.totalPercent >= 0 ? .green : .red)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                
-                Text(summary.formattedTotalGain)
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(summary.totalDayGain >= 0 ? .green : .red)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                HStack(spacing: 3) {
+                    signedPairBlock(
+                        totalText: summary.formattedTotalPercent,
+                        totalPositive: summary.totalPercent >= 0,
+                        firstText: summary.formattedSp500Percent,
+                        firstPositive: summary.sp500Percent >= 0,
+                        secondText: summary.formattedBtcPercent,
+                        secondPositive: summary.btcPercent >= 0
+                    )
+                    
+                    Text(summary.formattedTotalGain)
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(summary.totalDayGain >= 0 ? .green : .red)
+                        .lineLimit(1)
+                }
+                .minimumScaleFactor(0.72)
             } else {
-                portfolioPlaceholderRow(label: "1_BTC")
+                portfolioPlaceholderRow(label: "Portfolio")
             }
         }
     }
