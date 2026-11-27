@@ -762,8 +762,8 @@ runTest("MarketQuote.formattingAndChangePercent") {
     assertTrue(btc.isPositive)
     assertEqual(btc.formattedChangePercent, "+1.76%")
     assertEqual(btc.formattedSecondaryChangePercent, "+1.68%")
-    assertEqual(btc.formattedCompactPrimaryChange, "+1.8")
-    assertEqual(btc.formattedCompactSecondaryChange, "+1.7%")
+    assertEqual(btc.formattedCompactPrimaryChange, "+1.76")
+    assertEqual(btc.formattedCompactSecondaryChange, "+1.68%")
     
     let lyx018 = MarketQuote(asset: .lyx018, price: 85.21, previousClose: 79.17, marketTime: now, fetchedAt: now)
     assertEqual(lyx018.formattedPrice, "€85.21")

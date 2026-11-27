@@ -117,13 +117,13 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
     
     public var formattedCompactPrimaryChange: String {
         if secondaryChangePercent != nil {
-            return Self.formatChangePercent(changePercent, maxDecimals: 1, includePercentSign: false)
+            return Self.formatChangePercent(changePercent, maxDecimals: 2, includePercentSign: false)
         }
         return formattedChangePercent
     }
     
     public var formattedCompactSecondaryChange: String? {
-        secondaryChangePercent.map { Self.formatChangePercent($0, maxDecimals: 1, includePercentSign: true) }
+        secondaryChangePercent.map { Self.formatChangePercent($0, maxDecimals: 2, includePercentSign: true) }
     }
     
     public static func formatChangePercent(
