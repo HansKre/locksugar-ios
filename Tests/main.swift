@@ -887,6 +887,12 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
               "quote": { "last": 4.8015, "performance": 0.0324, "performancePct": 0.6794, "isoCurrency": "EUR", "market": { "codeExchange": "GAT" } }
             }
             """.data(using: .utf8)!
+        } else if urlStr.contains("api.onvista.de/api/v1/crypto/BTCEUR") {
+            payload = """
+            {
+              "quote": { "last": 55500.0, "performance": 500.0, "performancePct": 0.9091, "isoCurrency": "EUR", "market": { "codeExchange": "BFN" } }
+            }
+            """.data(using: .utf8)!
         } else if urlStr.contains("BTC-USD") {
             payload = makeChartJSON(61000, 60000)
         } else if urlStr.contains("BTC-EUR") {
@@ -906,6 +912,8 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     assertEqual(first[0].asset, .btc)
     assertEqual(first[0].formattedChangePercent, "+1.67%")
     assertEqual(first[0].formattedSecondaryChangePercent, "+0.91%")
+    assertEqual(first[0].secondaryPrice, 55500.0)
+    assertEqual(first[0].secondaryPreviousClose, 55000.0)
     assertEqual(first[1].asset, .lyx018)
     assertEqual(first[1].price, 85.44, "Should prefer LS Exchange (LSX) from quoteList over GAT/STU")
     assertEqual(first[1].formattedChangePercent, "+2.13%")
@@ -933,26 +941,80 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     let t26m = t10m.addingTimeInterval(16 * 60)
     let fallback = await client.fetchQuotesIfNeeded(now: t26m)
     assertEqual(fallback.count, 3)
-    // 2 (BTC-USD + BTC-EUR) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 6 new requests (total 14)
-    assertEqual(MockURLProtocol.recordedRequests.count, 14)
+    // 3 (BTC-USD + BTCEUR Onvista + BTC-EUR Yahoo) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 7 new requests (total 15)
+    assertEqual(MockURLProtocol.recordedRequests.count, 15)
     assertEqual(fallback[0].price, 61000)
     
-    // Onvista failure alone must fall back to Yahoo Xetra for ETFs
+    // Onvista failure alone must fall back to Yahoo Xetra for ETFs and Yahoo BTC-EUR for BTC
     MockURLProtocol.requestHandler = { request in
         let urlStr = request.url?.absoluteString ?? ""
         if urlStr.contains("api.onvista.de") {
             let resp = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!
             return (resp, Data())
         }
-        let payload = urlStr.contains("BTC-USD") ? makeChartJSON(62000, 60000) : (urlStr.contains("LSMC.DE") ? makeChartJSON(85.0, 80.0) : makeChartJSON(4.80, 4.75))
+        let payload: Data
+        if urlStr.contains("BTC-USD") {
+            payload = makeChartJSON(62000, 60000)
+        } else if urlStr.contains("BTC-EUR") {
+            payload = makeChartJSON(56000, 55000)
+        } else if urlStr.contains("LSMC.DE") {
+            payload = makeChartJSON(85.0, 80.0)
+        } else {
+            payload = makeChartJSON(4.80, 4.75)
+        }
         let resp = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         return (resp, payload)
     }
     let yahooFallback = await client.fetchQuotesIfNeeded(now: t26m.addingTimeInterval(20 * 60))
     assertEqual(yahooFallback.count, 3)
+    assertEqual(yahooFallback[0].secondaryPrice, 56000.0)
     assertEqual(yahooFallback[1].price, 85.0)
     assertEqual(yahooFallback[2].price, 4.80)
     
+    defaults.removePersistentDomain(forName: suiteName)
+}
+
+runTest("PortfolioSummary.calculateAndCommercialRounding") {
+    let now = Date()
+    // Reproduces screenshot values: LYX0Q9 pos ~591,556.65 (+7,900.73), BTC pos ~369,245.69 (+5,892.18) -> 960,802.33 (+13,792.91 / +1.46%)
+    let spPrice = 591_556.65 / PortfolioSummary.sp500Shares
+    let spPrev = (591_556.65 - 7_900.73) / PortfolioSummary.sp500Shares
+    let btcPrice = 369_245.69 / PortfolioSummary.btcShares
+    let btcPrev = (369_245.69 - 5_892.18) / PortfolioSummary.btcShares
+    
+    let quotes = [
+        MarketQuote(asset: .btc, price: 61442.68, previousClose: 60378.20, secondaryPrice: btcPrice, secondaryPreviousClose: btcPrev, marketTime: now, fetchedAt: now),
+        MarketQuote(asset: .lyx0q9, price: spPrice, previousClose: spPrev, marketTime: now, fetchedAt: now)
+    ]
+    
+    guard let summary = PortfolioSummary.calculate(from: quotes) else {
+        assertTrue(false, "Expected valid PortfolioSummary")
+        return
+    }
+    // Commercial rounding: 960.802k -> 961k, +13.793k -> +14k
+    assertEqual(summary.formattedTotalValue, "961k")
+    assertEqual(summary.formattedTotalPercent, "+1,46%")
+    assertEqual(summary.formattedSp500Percent, "+1,35")
+    assertEqual(summary.formattedBtcPercent, "+1,62")
+    assertEqual(summary.formattedTotalGain, "+14k")
+    assertEqual(summary.formattedSp500Gain, "+7,9k")
+    assertEqual(summary.formattedBtcGain, "+5,9k")
+}
+
+runTest("SharedStorage.marketWidgetRowsPersistence") {
+    let suiteName = "MarketWidgetRowsTests_\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defaults.removePersistentDomain(forName: suiteName)
+    let storage = SharedStorage(userDefaults: defaults)
+    
+    assertEqual(storage.marketWidgetRows, MarketWidgetRowOption.defaultRows)
+    
+    let custom: [MarketWidgetRowOption] = [.portfolioValueAndPercent, .portfolioDailyGain, .lyx018]
+    storage.marketWidgetRows = custom
+    assertEqual(storage.marketWidgetRows, custom)
+    
+    storage.clearAll()
+    assertEqual(storage.marketWidgetRows, MarketWidgetRowOption.defaultRows)
     defaults.removePersistentDomain(forName: suiteName)
 }
 

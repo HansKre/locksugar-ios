@@ -14,6 +14,7 @@ public struct GlucoseEntry: TimelineEntry {
     public let widgetURL: URL?
     public let insulinTimerURL: URL?
     public let marketQuotes: [MarketQuote]
+    public let marketWidgetRows: [MarketWidgetRowOption]
     
     public var delta: Double? {
         explicitDelta ?? GlucoseReading.calculateDelta(current: reading, history: history)
@@ -31,7 +32,8 @@ public struct GlucoseEntry: TimelineEntry {
         historyDurationHours: Double = SharedStorage.defaultChartHistoryDurationHours,
         widgetURL: URL? = nil,
         insulinTimerURL: URL? = nil,
-        marketQuotes: [MarketQuote] = []
+        marketQuotes: [MarketQuote] = [],
+        marketWidgetRows: [MarketWidgetRowOption] = MarketWidgetRowOption.defaultRows
     ) {
         self.date = date
         self.reading = reading
@@ -45,6 +47,7 @@ public struct GlucoseEntry: TimelineEntry {
         self.widgetURL = widgetURL
         self.insulinTimerURL = insulinTimerURL
         self.marketQuotes = marketQuotes
+        self.marketWidgetRows = marketWidgetRows
     }
 }
 
@@ -78,7 +81,8 @@ public struct GlucoseTimelineProvider: TimelineProvider {
             historyDurationHours: storage.chartHistoryDurationHours,
             widgetURL: storage.widgetLaunchURL,
             insulinTimerURL: storage.insulinTimerLaunchURL,
-            marketQuotes: MarketQuote.previewMocks
+            marketQuotes: MarketQuote.previewMocks,
+            marketWidgetRows: storage.marketWidgetRows
         )
     }
     
@@ -103,7 +107,8 @@ public struct GlucoseTimelineProvider: TimelineProvider {
             historyDurationHours: storage.chartHistoryDurationHours,
             widgetURL: storage.widgetLaunchURL,
             insulinTimerURL: storage.insulinTimerLaunchURL,
-            marketQuotes: quotes
+            marketQuotes: quotes,
+            marketWidgetRows: storage.marketWidgetRows
         )
         completion(entry)
     }
@@ -142,7 +147,8 @@ public struct GlucoseTimelineProvider: TimelineProvider {
                 historyDurationHours: storage.chartHistoryDurationHours,
                 widgetURL: storage.widgetLaunchURL,
                 insulinTimerURL: storage.insulinTimerLaunchURL,
-                marketQuotes: marketQuotes
+                marketQuotes: marketQuotes,
+                marketWidgetRows: storage.marketWidgetRows
             )
             let reloadDate = TimelineScheduler.calculateNextReloadDate(for: resolvedReading?.timestamp, from: Date())
             
@@ -205,7 +211,8 @@ struct LockSugarWidgetEntryView: View {
                     targetHigh: entry.targetHigh,
                     isDynamicYAxisEnabled: entry.isDynamicYAxisEnabled,
                     historyDurationHours: entry.historyDurationHours,
-                    marketQuotes: entry.marketQuotes
+                    marketQuotes: entry.marketQuotes,
+                    selectedRows: entry.marketWidgetRows
                 )
                 .padding(.horizontal, 8)
                 .padding(.vertical, 10)
