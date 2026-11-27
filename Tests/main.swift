@@ -1040,17 +1040,17 @@ runTest("PortfolioSummary.calculateSemiconductors") {
 
 runTest("MarketQuote.portfolioBtcLabelRounding") {
     let now = Date()
-    // 0.44675749 * 55950 = 24,996.08 -> rounds to 20k (nearest 10,000 EUR)
-    let btc20k = MarketQuote(asset: .btc, price: 61442.68, previousClose: 60378.20, secondaryPrice: 55950.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
-    assertEqual(btc20k.formattedPortfolioBtcLabel, "20k")
+    // 0.44675749 * 55950 = 24,996.08 -> 25.0k
+    let btc25k = MarketQuote(asset: .btc, price: 61442.68, previousClose: 60378.20, secondaryPrice: 55950.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
+    assertEqual(btc25k.formattedPortfolioBtcLabel, "25.0k")
     
-    // 0.44675749 * 56000 = 25,018.42 -> rounds to 30k (nearest 10,000 EUR)
-    let btc30k = MarketQuote(asset: .btc, price: 61500.0, previousClose: 60378.20, secondaryPrice: 56000.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
-    assertEqual(btc30k.formattedPortfolioBtcLabel, "30k")
+    // 0.44675749 * 56300 = 25,152.45 -> 25.2k
+    let btc25_2k = MarketQuote(asset: .btc, price: 61500.0, previousClose: 60378.20, secondaryPrice: 56300.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
+    assertEqual(btc25_2k.formattedPortfolioBtcLabel, "25.2k")
     
-    // 0.44675749 * 125000 = 55,844.69 -> rounds to 60k
-    let btc60k = MarketQuote(asset: .btc, price: 135000.0, previousClose: 130000.0, secondaryPrice: 125000.0, secondaryPreviousClose: 120000.0, marketTime: now, fetchedAt: now)
-    assertEqual(btc60k.formattedPortfolioBtcLabel, "60k")
+    // 0.44675749 * 125000 = 55,844.69 -> 55.8k
+    let btc55_8k = MarketQuote(asset: .btc, price: 135000.0, previousClose: 130000.0, secondaryPrice: 125000.0, secondaryPreviousClose: 120000.0, marketTime: now, fetchedAt: now)
+    assertEqual(btc55_8k.formattedPortfolioBtcLabel, "55.8k")
 }
 
 runTest("SharedStorage.marketWidgetRowsPersistence") {

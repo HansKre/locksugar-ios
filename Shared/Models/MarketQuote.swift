@@ -151,9 +151,8 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
     
     public var formattedPortfolioBtcLabel: String? {
         guard asset == .btc, let eurPrice = secondaryPrice, eurPrice > 0 else { return nil }
-        let eurValue = Self.portfolioBtcShares * eurPrice
-        let roundedTenK = Int(round(eurValue / 10_000.0)) * 10
-        return "\(roundedTenK)k"
+        let eurValueInThousands = (Self.portfolioBtcShares * eurPrice) / 1_000.0
+        return String(format: "%.1fk", locale: Locale(identifier: "en_US_POSIX"), eurValueInThousands)
     }
     
     public var formattedChangePercent: String {
