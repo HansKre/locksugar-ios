@@ -57,6 +57,27 @@ public struct SettingsView: View {
                     }
                 }
                 
+                // MARK: - 2×2 Home Widget Rows
+                Section(
+                    header: Text("2×2 Home Widget"),
+                    footer: Text("Choose which 3 rows appear in the bottom half of the 2×2 Home Screen widget.")
+                ) {
+                    ForEach(0..<3, id: \.self) { index in
+                        Picker("Row \(index + 1)", selection: Binding(
+                            get: {
+                                viewModel.marketWidgetRows.indices.contains(index)
+                                    ? viewModel.marketWidgetRows[index]
+                                    : MarketWidgetRowOption.defaultRows[index]
+                            },
+                            set: { viewModel.setMarketWidgetRow(at: index, to: $0) }
+                        )) {
+                            ForEach(MarketWidgetRowOption.allCases) { option in
+                                Text(option.displayName).tag(option)
+                            }
+                        }
+                    }
+                }
+                
                 // MARK: - Widget Tap Action
                 Section(
                     header: Text("Widget Tap Action"),

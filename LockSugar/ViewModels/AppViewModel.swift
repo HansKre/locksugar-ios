@@ -19,6 +19,7 @@ public final class AppViewModel: ObservableObject {
     @Published public var widgetTapAction: SharedStorage.WidgetTapActionOption = .libre3Direct
     @Published public var widgetTapCustomURL: String = ""
     @Published public var insulinShortcutName: String = SharedStorage.defaultInsulinShortcutName
+    @Published public var marketWidgetRows: [MarketWidgetRowOption] = MarketWidgetRowOption.defaultRows
     
     public let client: LibreLinkUpClient
     public let keychain: KeychainManaging
@@ -46,6 +47,7 @@ public final class AppViewModel: ObservableObject {
         self.widgetTapAction = storage.widgetTapAction
         self.widgetTapCustomURL = storage.widgetTapCustomURL
         self.insulinShortcutName = storage.insulinShortcutName
+        self.marketWidgetRows = storage.marketWidgetRows
         let hasCredentials = (keychain.get(KeychainHelper.Key.email) != nil && keychain.get(KeychainHelper.Key.password) != nil)
         let hasToken = (keychain.get(KeychainHelper.Key.jwtToken) != nil || keychain.get(KeychainHelper.Key.password) != nil) && storage.patientId != nil
         self.isConnected = hasCredentials || hasToken
@@ -176,6 +178,17 @@ public final class AppViewModel: ObservableObject {
         #endif
     }
     
+    public func setMarketWidgetRow(at index: Int, to option: MarketWidgetRowOption) {
+        var updated = marketWidgetRows
+        guard updated.indices.contains(index) else { return }
+        updated[index] = option
+        self.marketWidgetRows = updated
+        storage.marketWidgetRows = updated
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: "LockSugarWidget")
+        #endif
+    }
+    
     public func disconnect() {
         LiveActivityManager.shared.endLiveActivity()
         keychain.clearAll()
@@ -190,6 +203,7 @@ public final class AppViewModel: ObservableObject {
         self.widgetTapAction = .libre3Direct
         self.widgetTapCustomURL = ""
         self.insulinShortcutName = SharedStorage.defaultInsulinShortcutName
+        self.marketWidgetRows = MarketWidgetRowOption.defaultRows
         
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadTimelines(ofKind: "LockSugarWidget")
