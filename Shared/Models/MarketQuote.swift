@@ -296,7 +296,10 @@ public struct PortfolioSummary: Equatable {
     }
     
     public var formattedTotalValue: String {
-        "\(Int(round(totalValue / 1000.0)))k"
+        if abs(totalValue) >= 999_500 {
+            return String(format: "%.2fM", locale: Locale(identifier: "en_US_POSIX"), totalValue / 1_000_000.0)
+        }
+        return "\(Int(round(totalValue / 1000.0)))k"
     }
     
     public var formattedTotalPercent: String {

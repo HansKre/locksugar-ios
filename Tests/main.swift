@@ -1031,7 +1031,7 @@ runTest("PortfolioSummary.calculateSemiconductors") {
         assertTrue(false, "Expected valid Semiconductors PortfolioSummary")
         return
     }
-    assertEqual(summary.formattedTotalValue, "1956k")
+    assertEqual(summary.formattedTotalValue, "1.96M")
     assertEqual(summary.formattedTotalPercent, "+2,14%")
     assertEqual(summary.formattedSp500Percent, "+2,18")
     assertEqual(summary.formattedBtcPercent, "+1,22")
