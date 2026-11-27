@@ -49,6 +49,7 @@ public enum MarketWidgetRowOption: String, CaseIterable, Codable, Identifiable {
     case lyx0q9
     case portfolioCompact
     case portfolioSemiconductors
+    case portfolioBtc
     
     public var id: String { rawValue }
     
@@ -59,6 +60,7 @@ public enum MarketWidgetRowOption: String, CaseIterable, Codable, Identifiable {
         case .lyx0q9: return "S&P 500 (LYX0Q9)"
         case .portfolioCompact: return "Portfolio"
         case .portfolioSemiconductors: return "Portfolio Semiconductors"
+        case .portfolioBtc: return "Portfolio BTC"
         }
     }
     
@@ -143,6 +145,15 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
             return String(format: "%@%.1fk", locale: Locale(identifier: "en_US_POSIX"), asset.currencySymbol, price / 1000.0)
         }
         return formattedPrice
+    }
+    
+    public static let portfolioBtcShares: Double = 0.44675749
+    
+    public var formattedPortfolioBtcLabel: String? {
+        guard asset == .btc, let eurPrice = secondaryPrice, eurPrice > 0 else { return nil }
+        let eurValue = Self.portfolioBtcShares * eurPrice
+        let roundedTenK = Int(round(eurValue / 10_000.0)) * 10
+        return "\(roundedTenK)k"
     }
     
     public var formattedChangePercent: String {

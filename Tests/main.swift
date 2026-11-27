@@ -1038,6 +1038,21 @@ runTest("PortfolioSummary.calculateSemiconductors") {
     assertEqual(summary.formattedTotalGain, "+41k")
 }
 
+runTest("MarketQuote.portfolioBtcLabelRounding") {
+    let now = Date()
+    // 0.44675749 * 55950 = 24,996.08 -> rounds to 20k (nearest 10,000 EUR)
+    let btc20k = MarketQuote(asset: .btc, price: 61442.68, previousClose: 60378.20, secondaryPrice: 55950.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
+    assertEqual(btc20k.formattedPortfolioBtcLabel, "20k")
+    
+    // 0.44675749 * 56000 = 25,018.42 -> rounds to 30k (nearest 10,000 EUR)
+    let btc30k = MarketQuote(asset: .btc, price: 61500.0, previousClose: 60378.20, secondaryPrice: 56000.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
+    assertEqual(btc30k.formattedPortfolioBtcLabel, "30k")
+    
+    // 0.44675749 * 125000 = 55,844.69 -> rounds to 60k
+    let btc60k = MarketQuote(asset: .btc, price: 135000.0, previousClose: 130000.0, secondaryPrice: 125000.0, secondaryPreviousClose: 120000.0, marketTime: now, fetchedAt: now)
+    assertEqual(btc60k.formattedPortfolioBtcLabel, "60k")
+}
+
 runTest("SharedStorage.marketWidgetRowsPersistence") {
     let suiteName = "MarketWidgetRowsTests_\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suiteName)!
@@ -1046,7 +1061,7 @@ runTest("SharedStorage.marketWidgetRowsPersistence") {
     
     assertEqual(storage.marketWidgetRows, MarketWidgetRowOption.defaultRows)
     
-    let custom: [MarketWidgetRowOption] = [.portfolioCompact, .portfolioSemiconductors, .btc]
+    let custom: [MarketWidgetRowOption] = [.portfolioCompact, .portfolioSemiconductors, .portfolioBtc]
     storage.marketWidgetRows = custom
     assertEqual(storage.marketWidgetRows, custom)
     

@@ -101,13 +101,16 @@ public struct LockSugarSmallMarketsView: View {
             portfolioCompactRow(summary: portfolioSummary, placeholderLabel: "Portfolio")
         case .portfolioSemiconductors:
             portfolioCompactRow(summary: semiconductorsSummary, placeholderLabel: "Semic")
+        case .portfolioBtc:
+            let btcQuote = marketQuotes.first(where: { $0.asset == .btc })
+            marketRow(asset: .btc, quote: btcQuote, customLabel: btcQuote?.formattedPortfolioBtcLabel ?? "BTC")
         }
     }
     
     @ViewBuilder
-    private func marketRow(asset: MarketAsset, quote: MarketQuote?) -> some View {
+    private func marketRow(asset: MarketAsset, quote: MarketQuote?, customLabel: String? = nil) -> some View {
         HStack(spacing: 4) {
-            Text(asset.displayName)
+            Text(customLabel ?? asset.displayName)
                 .font(.system(size: 10.5, weight: .bold, design: .rounded))
                 .foregroundColor(.primary)
                 .lineLimit(1)
