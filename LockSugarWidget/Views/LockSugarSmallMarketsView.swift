@@ -165,23 +165,38 @@ public struct LockSugarSmallMarketsView: View {
         if let quote = quote {
             let label = quote.formattedPortfolioBtcLabel ?? "BTC"
             let secondaryPart = quote.formattedCompactSecondaryChange.map { secondaryText in
-                Text(secondaryText)
+                Text(" ")
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                + Text(secondaryText)
                     .font(.system(size: 9.5, weight: .bold, design: .rounded))
                     .foregroundColor((quote.secondaryChangePercent ?? 0) >= 0 ? .green : .red)
             } ?? Text("")
             
-            compactZeroGapRow(
+            HStack(spacing: 0) {
                 Text(label)
                     .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .monospacedDigit()
                     .foregroundColor(.primary)
-                + Text(quote.formattedCompactPrice)
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundColor(.primary)
-                + Text(quote.formattedCompactPrimaryChange)
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    .foregroundColor(quote.isPositive ? .green : .red)
-                + secondaryPart
-            )
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                
+                Spacer(minLength: 6)
+                
+                (
+                    Text(quote.formattedCompactPrice)
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundColor(.primary)
+                    + Text(" ")
+                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    + Text(quote.formattedCompactPrimaryChange)
+                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                        .foregroundColor(quote.isPositive ? .green : .red)
+                    + secondaryPart
+                )
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            }
         } else {
             HStack(spacing: 4) {
                 portfolioPlaceholderRow(label: "BTC")
