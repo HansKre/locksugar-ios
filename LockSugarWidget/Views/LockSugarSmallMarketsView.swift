@@ -109,24 +109,31 @@ public struct LockSugarSmallMarketsView: View {
     
     @ViewBuilder
     private func marketRow(asset: MarketAsset, quote: MarketQuote?, customLabel: String? = nil) -> some View {
-        HStack(spacing: 4) {
+        let isCustomPortfolioLabel = customLabel != nil
+        HStack(spacing: isCustomPortfolioLabel ? 3 : 4) {
             Text(customLabel ?? asset.displayName)
                 .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .monospacedDigit()
                 .foregroundColor(.primary)
                 .lineLimit(1)
                 .layoutPriority(1)
             
-            Spacer(minLength: 2)
-            
             if let quote = quote {
                 let changeColor: Color = quote.isPositive ? .green : .red
-                
-                Text(quote.formattedCompactPrice)
+                let priceText = Text(quote.formattedCompactPrice)
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundColor(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
+                
+                if isCustomPortfolioLabel {
+                    priceText
+                    Spacer(minLength: 2)
+                } else {
+                    Spacer(minLength: 2)
+                    priceText
+                }
                 
                 HStack(spacing: 1) {
                     Text(quote.trendArrowSymbol)
@@ -151,6 +158,7 @@ public struct LockSugarSmallMarketsView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             } else {
+                Spacer(minLength: 2)
                 Text("--")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .foregroundColor(.secondary)
