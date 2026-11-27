@@ -93,10 +93,6 @@ public struct LockSugarSmallMarketsView: View {
             marketRow(asset: .lyx018, quote: marketQuotes.first(where: { $0.asset == .lyx018 }))
         case .lyx0q9:
             marketRow(asset: .lyx0q9, quote: marketQuotes.first(where: { $0.asset == .lyx0q9 }))
-        case .portfolioValueAndPercent:
-            portfolioValueAndPercentRow(summary: portfolioSummary)
-        case .portfolioDailyGain:
-            portfolioDailyGainRow(summary: portfolioSummary)
         case .portfolioCompact:
             portfolioCompactRow(summary: portfolioSummary)
         }
@@ -154,60 +150,6 @@ public struct LockSugarSmallMarketsView: View {
     }
     
     @ViewBuilder
-    private func portfolioValueAndPercentRow(summary: PortfolioSummary?) -> some View {
-        HStack(spacing: 4) {
-            if let summary = summary {
-                Text(summary.formattedTotalValue)
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                
-                Spacer(minLength: 2)
-                
-                signedPairBlock(
-                    totalText: summary.formattedTotalPercent,
-                    totalPositive: summary.totalPercent >= 0,
-                    firstText: summary.formattedSp500Percent,
-                    firstPositive: summary.sp500Percent >= 0,
-                    secondText: summary.formattedBtcPercent,
-                    secondPositive: summary.btcPercent >= 0
-                )
-            } else {
-                portfolioPlaceholderRow(label: "1_BTC")
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private func portfolioDailyGainRow(summary: PortfolioSummary?) -> some View {
-        HStack(spacing: 4) {
-            if let summary = summary {
-                Text(summary.formattedTotalValue)
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                
-                Spacer(minLength: 2)
-                
-                signedPairBlock(
-                    totalText: summary.formattedTotalGain,
-                    totalPositive: summary.totalDayGain >= 0,
-                    firstText: summary.formattedSp500Gain,
-                    firstPositive: summary.sp500DayGain >= 0,
-                    secondText: summary.formattedBtcGain,
-                    secondPositive: summary.btcDayGain >= 0
-                )
-            } else {
-                portfolioPlaceholderRow(label: "Portfolio")
-            }
-        }
-    }
-    
-    @ViewBuilder
     private func portfolioCompactRow(summary: PortfolioSummary?) -> some View {
         if let summary = summary {
             HStack(spacing: 0) {
@@ -239,40 +181,6 @@ public struct LockSugarSmallMarketsView: View {
                 portfolioPlaceholderRow(label: "Portfolio")
             }
         }
-    }
-    
-    @ViewBuilder
-    private func signedPairBlock(
-        totalText: String,
-        totalPositive: Bool,
-        firstText: String,
-        firstPositive: Bool,
-        secondText: String,
-        secondPositive: Bool
-    ) -> some View {
-        (
-            Text(totalText)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .foregroundColor(totalPositive ? .green : .red)
-            + Text("(")
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                .foregroundColor(.secondary)
-            + Text(firstText)
-                .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                .foregroundColor(firstPositive ? .green : .red)
-            + Text("/")
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                .foregroundColor(.secondary)
-            + Text(secondText)
-                .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                .foregroundColor(secondPositive ? .green : .red)
-            + Text(")")
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                .foregroundColor(.secondary)
-        )
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
     }
     
     @ViewBuilder

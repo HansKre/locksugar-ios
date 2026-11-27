@@ -43,8 +43,6 @@ public enum MarketWidgetRowOption: String, CaseIterable, Codable, Identifiable {
     case btc
     case lyx018
     case lyx0q9
-    case portfolioValueAndPercent
-    case portfolioDailyGain
     case portfolioCompact
     
     public var id: String { rawValue }
@@ -54,9 +52,7 @@ public enum MarketWidgetRowOption: String, CaseIterable, Codable, Identifiable {
         case .btc: return "BTC (USD/EUR)"
         case .lyx018: return "SEMIC (LYX018)"
         case .lyx0q9: return "S&P 500 (LYX0Q9)"
-        case .portfolioValueAndPercent: return "Portfolio: Wert & %"
-        case .portfolioDailyGain: return "Portfolio: Tagesgewinn €"
-        case .portfolioCompact: return "Portfolio: Kompakt"
+        case .portfolioCompact: return "Portfolio"
         }
     }
     

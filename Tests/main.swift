@@ -1009,9 +1009,13 @@ runTest("SharedStorage.marketWidgetRowsPersistence") {
     
     assertEqual(storage.marketWidgetRows, MarketWidgetRowOption.defaultRows)
     
-    let custom: [MarketWidgetRowOption] = [.portfolioValueAndPercent, .portfolioDailyGain, .lyx018]
+    let custom: [MarketWidgetRowOption] = [.portfolioCompact, .lyx018, .btc]
     storage.marketWidgetRows = custom
     assertEqual(storage.marketWidgetRows, custom)
+    
+    // Legacy option keys migrate to .portfolioCompact
+    defaults.set(["portfolioValueAndPercent", "portfolioDailyGain", "lyx0q9"], forKey: SharedStorage.Key.marketWidgetRows)
+    assertEqual(storage.marketWidgetRows, [.portfolioCompact, .portfolioCompact, .lyx0q9])
     
     storage.clearAll()
     assertEqual(storage.marketWidgetRows, MarketWidgetRowOption.defaultRows)

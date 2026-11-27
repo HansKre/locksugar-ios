@@ -121,7 +121,15 @@ public final class SharedStorage {
             guard let rawValues = userDefaults.stringArray(forKey: Key.marketWidgetRows) else {
                 return MarketWidgetRowOption.defaultRows
             }
-            let decoded = rawValues.compactMap(MarketWidgetRowOption.init(rawValue:))
+            let decoded: [MarketWidgetRowOption] = rawValues.compactMap { raw in
+                if let option = MarketWidgetRowOption(rawValue: raw) {
+                    return option
+                }
+                if raw == "portfolioValueAndPercent" || raw == "portfolioDailyGain" {
+                    return .portfolioCompact
+                }
+                return nil
+            }
             return decoded.count == 3 ? decoded : MarketWidgetRowOption.defaultRows
         }
         set {
