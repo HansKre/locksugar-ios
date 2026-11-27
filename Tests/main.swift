@@ -1012,6 +1012,17 @@ runTest("PortfolioSummary.calculateAndCommercialRounding") {
     assertEqual(summary.formattedTotalGain, "+14k")
     assertEqual(summary.formattedSp500Gain, "+7,9k")
     assertEqual(summary.formattedBtcGain, "+5,9k")
+    
+    // Normal Portfolio > 1M must also format as x.xxM
+    let largeQuotes = [
+        MarketQuote(asset: .btc, price: 66000.0, previousClose: 65000.0, secondaryPrice: 65000.0, secondaryPreviousClose: 64000.0, marketTime: now, fetchedAt: now),
+        MarketQuote(asset: .lyx0q9, price: 4.90, previousClose: 4.85, marketTime: now, fetchedAt: now)
+    ]
+    if let largeSummary = PortfolioSummary.calculate(from: largeQuotes) {
+        assertEqual(largeSummary.formattedTotalValue, "1.02M")
+    } else {
+        assertTrue(false, "Expected valid large PortfolioSummary")
+    }
 }
 
 runTest("PortfolioSummary.calculateSemiconductors") {

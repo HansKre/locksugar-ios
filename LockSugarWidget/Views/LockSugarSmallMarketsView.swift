@@ -102,38 +102,30 @@ public struct LockSugarSmallMarketsView: View {
         case .portfolioSemiconductors:
             portfolioCompactRow(summary: semiconductorsSummary, placeholderLabel: "Semic")
         case .portfolioBtc:
-            let btcQuote = marketQuotes.first(where: { $0.asset == .btc })
-            marketRow(asset: .btc, quote: btcQuote, customLabel: btcQuote?.formattedPortfolioBtcLabel ?? "BTC")
+            portfolioBtcRow(quote: marketQuotes.first(where: { $0.asset == .btc }))
         }
     }
     
     @ViewBuilder
-    private func marketRow(asset: MarketAsset, quote: MarketQuote?, customLabel: String? = nil) -> some View {
-        let isCustomPortfolioLabel = customLabel != nil
-        HStack(spacing: isCustomPortfolioLabel ? 3 : 4) {
-            Text(customLabel ?? asset.displayName)
+    private func marketRow(asset: MarketAsset, quote: MarketQuote?) -> some View {
+        HStack(spacing: 4) {
+            Text(asset.displayName)
                 .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                .monospacedDigit()
                 .foregroundColor(.primary)
                 .lineLimit(1)
                 .layoutPriority(1)
             
+            Spacer(minLength: 2)
+            
             if let quote = quote {
                 let changeColor: Color = quote.isPositive ? .green : .red
-                let priceText = Text(quote.formattedCompactPrice)
+                
+                Text(quote.formattedCompactPrice)
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundColor(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                
-                if isCustomPortfolioLabel {
-                    priceText
-                    Spacer(minLength: 2)
-                } else {
-                    Spacer(minLength: 2)
-                    priceText
-                }
                 
                 HStack(spacing: 1) {
                     Text(quote.trendArrowSymbol)
@@ -158,7 +150,6 @@ public struct LockSugarSmallMarketsView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             } else {
-                Spacer(minLength: 2)
                 Text("--")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .foregroundColor(.secondary)
@@ -167,36 +158,70 @@ public struct LockSugarSmallMarketsView: View {
     }
     
     @ViewBuilder
+    private func portfolioBtcRow(quote: MarketQuote?) -> some View {
+        if let quote = quote {
+            let label = quote.formattedPortfolioBtcLabel ?? "BTC"
+            let secondaryPart = quote.formattedCompactSecondaryChange.map { secondaryText in
+                Text(secondaryText)
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .foregroundColor((quote.secondaryChangePercent ?? 0) >= 0 ? .green : .red)
+            } ?? Text("")
+            
+            compactZeroGapRow(
+                Text(label)
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .foregroundColor(.primary)
+                + Text(quote.formattedCompactPrice)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundColor(.primary)
+                + Text(quote.formattedCompactPrimaryChange)
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .foregroundColor(quote.isPositive ? .green : .red)
+                + secondaryPart
+            )
+        } else {
+            HStack(spacing: 4) {
+                portfolioPlaceholderRow(label: "BTC")
+            }
+        }
+    }
+    
+    @ViewBuilder
     private func portfolioCompactRow(summary: PortfolioSummary?, placeholderLabel: String) -> some View {
         if let summary = summary {
-            HStack(spacing: 0) {
-                (
-                    Text(summary.formattedTotalValue)
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                        .foregroundColor(.primary)
-                    + Text(summary.formattedTotalPercent)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(summary.totalPercent >= 0 ? .green : .red)
-                    + Text(summary.formattedSp500Percent)
-                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                        .foregroundColor(summary.sp500Percent >= 0 ? .green : .red)
-                    + Text(summary.formattedBtcPercent)
-                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                        .foregroundColor(summary.btcPercent >= 0 ? .green : .red)
-                    + Text(summary.formattedTotalGain)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(summary.totalDayGain >= 0 ? .green : .red)
-                )
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                
-                Spacer(minLength: 0)
-            }
+            compactZeroGapRow(
+                Text(summary.formattedTotalValue)
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .foregroundColor(.primary)
+                + Text(summary.formattedTotalPercent)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundColor(summary.totalPercent >= 0 ? .green : .red)
+                + Text(summary.formattedSp500Percent)
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .foregroundColor(summary.sp500Percent >= 0 ? .green : .red)
+                + Text(summary.formattedBtcPercent)
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .foregroundColor(summary.btcPercent >= 0 ? .green : .red)
+                + Text(summary.formattedTotalGain)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundColor(summary.totalDayGain >= 0 ? .green : .red)
+            )
         } else {
             HStack(spacing: 4) {
                 portfolioPlaceholderRow(label: placeholderLabel)
             }
+        }
+    }
+    
+    @ViewBuilder
+    private func compactZeroGapRow(_ combinedText: Text) -> some View {
+        HStack(spacing: 0) {
+            combinedText
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            
+            Spacer(minLength: 0)
         }
     }
     
