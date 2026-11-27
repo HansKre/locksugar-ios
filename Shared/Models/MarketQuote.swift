@@ -4,6 +4,7 @@ public enum MarketAsset: String, CaseIterable, Codable, Identifiable {
     case btc
     case lyx018
     case lyx0q9
+    case a142n1
     
     public var id: String { yahooSymbol }
     
@@ -12,6 +13,7 @@ public enum MarketAsset: String, CaseIterable, Codable, Identifiable {
         case .btc: return "BTC"
         case .lyx018: return "SEMIC"
         case .lyx0q9: return "S&P 500"
+        case .a142n1: return "S&P IT"
         }
     }
     
@@ -20,6 +22,7 @@ public enum MarketAsset: String, CaseIterable, Codable, Identifiable {
         case .btc: return "BTC-USD"
         case .lyx018: return "LSMC.DE"
         case .lyx0q9: return "LYP5.DE"
+        case .a142n1: return "QDVE.DE"
         }
     }
     
@@ -28,13 +31,14 @@ public enum MarketAsset: String, CaseIterable, Codable, Identifiable {
         case .btc: return nil
         case .lyx018: return "19930156"
         case .lyx0q9: return "84105513"
+        case .a142n1: return "99206458"
         }
     }
     
     public var currencySymbol: String {
         switch self {
         case .btc: return "$"
-        case .lyx018, .lyx0q9: return "€"
+        case .lyx018, .lyx0q9, .a142n1: return "€"
         }
     }
 }
@@ -44,6 +48,7 @@ public enum MarketWidgetRowOption: String, CaseIterable, Codable, Identifiable {
     case lyx018
     case lyx0q9
     case portfolioCompact
+    case portfolioSemiconductors
     
     public var id: String { rawValue }
     
@@ -53,6 +58,7 @@ public enum MarketWidgetRowOption: String, CaseIterable, Codable, Identifiable {
         case .lyx018: return "SEMIC (LYX018)"
         case .lyx0q9: return "S&P 500 (LYX0Q9)"
         case .portfolioCompact: return "Portfolio"
+        case .portfolioSemiconductors: return "Portfolio Semiconductors"
         }
     }
     
@@ -182,8 +188,9 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
                 marketTime: now,
                 fetchedAt: now
             ),
-            MarketQuote(asset: .lyx018, price: 85.44, previousClose: 83.66, marketTime: now, fetchedAt: now),
-            MarketQuote(asset: .lyx0q9, price: 4.86, previousClose: 4.794, marketTime: now, fetchedAt: now)
+            MarketQuote(asset: .lyx018, price: 87.19, previousClose: 85.33, marketTime: now, fetchedAt: now),
+            MarketQuote(asset: .lyx0q9, price: 4.86, previousClose: 4.794, marketTime: now, fetchedAt: now),
+            MarketQuote(asset: .a142n1, price: 40.74, previousClose: 40.25, marketTime: now, fetchedAt: now)
         ]
     }
 }
@@ -191,6 +198,8 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
 public struct PortfolioSummary: Equatable {
     public static let sp500Shares: Double = 121_737.01
     public static let btcShares: Double = 6.5872
+    public static let semicShares: Double = 21_460.21
+    public static let sp500TechShares: Double = 2_094.65
     
     public let totalValue: Double
     public let totalDayGain: Double
@@ -222,35 +231,67 @@ public struct PortfolioSummary: Equatable {
         guard let spQuote = quotes.first(where: { $0.asset == .lyx0q9 }),
               let btcQuote = quotes.first(where: { $0.asset == .btc }),
               let btcEurPrice = btcQuote.secondaryPrice,
-              let btcEurPrevClose = btcQuote.secondaryPreviousClose,
-              spQuote.previousClose > 0,
-              btcEurPrevClose > 0 else {
+              let btcEurPrevClose = btcQuote.secondaryPreviousClose else {
             return nil
         }
+        return calculateTwoAssets(
+            firstPrice: spQuote.price,
+            firstPrev: spQuote.previousClose,
+            firstShares: sp500Shares,
+            secondPrice: btcEurPrice,
+            secondPrev: btcEurPrevClose,
+            secondShares: btcShares
+        )
+    }
+    
+    public static func calculateSemiconductors(from quotes: [MarketQuote]) -> PortfolioSummary? {
+        guard let semicQuote = quotes.first(where: { $0.asset == .lyx018 }),
+              let techQuote = quotes.first(where: { $0.asset == .a142n1 }) else {
+            return nil
+        }
+        return calculateTwoAssets(
+            firstPrice: semicQuote.price,
+            firstPrev: semicQuote.previousClose,
+            firstShares: semicShares,
+            secondPrice: techQuote.price,
+            secondPrev: techQuote.previousClose,
+            secondShares: sp500TechShares
+        )
+    }
+    
+    private static func calculateTwoAssets(
+        firstPrice: Double,
+        firstPrev: Double,
+        firstShares: Double,
+        secondPrice: Double,
+        secondPrev: Double,
+        secondShares: Double
+    ) -> PortfolioSummary? {
+        guard firstPrev > 0, secondPrev > 0 else { return nil }
         
-        let spValue = sp500Shares * spQuote.price
-        let spPrevValue = sp500Shares * spQuote.previousClose
-        let spDayGain = spValue - spPrevValue
-        let spPercent = spQuote.changePercent
+        let firstValue = firstShares * firstPrice
+        let firstPrevValue = firstShares * firstPrev
+        let firstDayGain = firstValue - firstPrevValue
+        let firstPercent = ((firstPrice - firstPrev) / firstPrev) * 100.0
         
-        let btcValue = btcShares * btcEurPrice
-        let btcPrevValue = btcShares * btcEurPrevClose
-        let btcDayGain = btcValue - btcPrevValue
-        let btcPercent = ((btcEurPrice - btcEurPrevClose) / btcEurPrevClose) * 100.0
+        let secondValue = secondShares * secondPrice
+        let secondPrevValue = secondShares * secondPrev
+        let secondDayGain = secondValue - secondPrevValue
+        let secondPercent = ((secondPrice - secondPrev) / secondPrev) * 100.0
         
-        let totalValue = spValue + btcValue
-        let totalPrevValue = spPrevValue + btcPrevValue
-        let totalDayGain = spDayGain + btcDayGain
+        let totalValue = firstValue + secondValue
+        let totalPrevValue = firstPrevValue + secondPrevValue
+        let totalDayGain = firstDayGain + secondDayGain
         let totalPercent = totalPrevValue > 0 ? (totalDayGain / totalPrevValue) * 100.0 : 0.0
         
         return PortfolioSummary(
             totalValue: totalValue,
             totalDayGain: totalDayGain,
             totalPercent: totalPercent,
-            sp500DayGain: spDayGain,
-            sp500Percent: spPercent,
-            btcDayGain: btcDayGain,
-            btcPercent: btcPercent
+            sp500DayGain: firstDayGain,
+            sp500Percent: firstPercent,
+            btcDayGain: secondDayGain,
+            btcPercent: secondPercent
         )
     }
     

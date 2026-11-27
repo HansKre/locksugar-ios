@@ -887,6 +887,12 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
               "quote": { "last": 4.8015, "performance": 0.0324, "performancePct": 0.6794, "isoCurrency": "EUR", "market": { "codeExchange": "GAT" } }
             }
             """.data(using: .utf8)!
+        } else if urlStr.contains("api.onvista.de/api/v1/funds/99206458") {
+            payload = """
+            {
+              "quote": { "last": 40.76, "performance": 0.51, "performancePct": 1.2671, "isoCurrency": "EUR", "market": { "codeExchange": "LSX" } }
+            }
+            """.data(using: .utf8)!
         } else if urlStr.contains("api.onvista.de/api/v1/crypto/BTCEUR") {
             payload = """
             {
@@ -899,6 +905,8 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
             payload = makeChartJSON(55500, 55000)
         } else if urlStr.contains("LSMC.DE") {
             payload = makeChartJSON(85.0, 80.0)
+        } else if urlStr.contains("QDVE.DE") {
+            payload = makeChartJSON(40.87, 40.145)
         } else {
             payload = makeChartJSON(4.80, 4.75)
         }
@@ -908,7 +916,7 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     let first = await client.fetchQuotesIfNeeded(now: t0)
-    assertEqual(first.count, 3)
+    assertEqual(first.count, 4)
     assertEqual(first[0].asset, .btc)
     assertEqual(first[0].formattedChangePercent, "+1.67%")
     assertEqual(first[0].formattedSecondaryChangePercent, "+0.91%")
@@ -920,18 +928,20 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     assertEqual(first[1].formattedSecondaryChangePercent, nil)
     assertEqual(first[2].asset, .lyx0q9)
     assertEqual(first[2].price, 4.8015)
-    assertEqual(MockURLProtocol.recordedRequests.count, 4)
+    assertEqual(first[3].asset, .a142n1)
+    assertEqual(first[3].price, 40.76)
+    assertEqual(MockURLProtocol.recordedRequests.count, 5)
     
     // Within 15 minutes (10 min later): must serve from cache with 0 new requests
     let t10m = t0.addingTimeInterval(10 * 60)
     let cached = await client.fetchQuotesIfNeeded(now: t10m)
-    assertEqual(cached.count, 3)
-    assertEqual(MockURLProtocol.recordedRequests.count, 4)
+    assertEqual(cached.count, 4)
+    assertEqual(MockURLProtocol.recordedRequests.count, 5)
     
     // Force refresh within 15 minutes (e.g. widget tap): must bypass cache and fetch fresh quotes
     let forced = await client.fetchQuotesIfNeeded(now: t10m, forceRefresh: true)
-    assertEqual(forced.count, 3)
-    assertEqual(MockURLProtocol.recordedRequests.count, 8)
+    assertEqual(forced.count, 4)
+    assertEqual(MockURLProtocol.recordedRequests.count, 10)
     
     // After 15 minutes from forced refresh (16 min later) with network failure: must attempt Onvista + Yahoo fallback and gracefully fall back to cache
     MockURLProtocol.requestHandler = { request in
@@ -940,9 +950,9 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
     }
     let t26m = t10m.addingTimeInterval(16 * 60)
     let fallback = await client.fetchQuotesIfNeeded(now: t26m)
-    assertEqual(fallback.count, 3)
-    // 3 (BTC-USD + BTCEUR Onvista + BTC-EUR Yahoo) + 2 (LYX018 Onvista + Yahoo) + 2 (LYX0Q9 Onvista + Yahoo) = 7 new requests (total 15)
-    assertEqual(MockURLProtocol.recordedRequests.count, 15)
+    assertEqual(fallback.count, 4)
+    // 3 (BTC-USD + BTCEUR Onvista + BTC-EUR Yahoo) + 2 (LYX018) + 2 (LYX0Q9) + 2 (A142N1) = 9 new requests (total 19)
+    assertEqual(MockURLProtocol.recordedRequests.count, 19)
     assertEqual(fallback[0].price, 61000)
     
     // Onvista failure alone must fall back to Yahoo Xetra for ETFs and Yahoo BTC-EUR for BTC
@@ -959,6 +969,8 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
             payload = makeChartJSON(56000, 55000)
         } else if urlStr.contains("LSMC.DE") {
             payload = makeChartJSON(85.0, 80.0)
+        } else if urlStr.contains("QDVE.DE") {
+            payload = makeChartJSON(40.87, 40.00)
         } else {
             payload = makeChartJSON(4.80, 4.75)
         }
@@ -966,10 +978,11 @@ await runAsyncTest("MarketQuoteClient.fifteenMinuteCacheAndFallback") {
         return (resp, payload)
     }
     let yahooFallback = await client.fetchQuotesIfNeeded(now: t26m.addingTimeInterval(20 * 60))
-    assertEqual(yahooFallback.count, 3)
+    assertEqual(yahooFallback.count, 4)
     assertEqual(yahooFallback[0].secondaryPrice, 56000.0)
     assertEqual(yahooFallback[1].price, 85.0)
     assertEqual(yahooFallback[2].price, 4.80)
+    assertEqual(yahooFallback[3].price, 40.87)
     
     defaults.removePersistentDomain(forName: suiteName)
 }
@@ -1001,6 +1014,30 @@ runTest("PortfolioSummary.calculateAndCommercialRounding") {
     assertEqual(summary.formattedBtcGain, "+5,9k")
 }
 
+runTest("PortfolioSummary.calculateSemiconductors") {
+    let now = Date()
+    // Reproduces screenshot 2: LYX018 pos 1,871,116.10 (+39,916.00), A142N1 pos 85,336.10 (+1,026.38)
+    let semicPrice = 1_871_116.10 / PortfolioSummary.semicShares
+    let semicPrev = (1_871_116.10 - 39_916.00) / PortfolioSummary.semicShares
+    let techPrice = 85_336.10 / PortfolioSummary.sp500TechShares
+    let techPrev = (85_336.10 - 1_026.38) / PortfolioSummary.sp500TechShares
+    
+    let quotes = [
+        MarketQuote(asset: .lyx018, price: semicPrice, previousClose: semicPrev, marketTime: now, fetchedAt: now),
+        MarketQuote(asset: .a142n1, price: techPrice, previousClose: techPrev, marketTime: now, fetchedAt: now)
+    ]
+    
+    guard let summary = PortfolioSummary.calculateSemiconductors(from: quotes) else {
+        assertTrue(false, "Expected valid Semiconductors PortfolioSummary")
+        return
+    }
+    assertEqual(summary.formattedTotalValue, "1956k")
+    assertEqual(summary.formattedTotalPercent, "+2,14%")
+    assertEqual(summary.formattedSp500Percent, "+2,18")
+    assertEqual(summary.formattedBtcPercent, "+1,22")
+    assertEqual(summary.formattedTotalGain, "+41k")
+}
+
 runTest("SharedStorage.marketWidgetRowsPersistence") {
     let suiteName = "MarketWidgetRowsTests_\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suiteName)!
@@ -1009,7 +1046,7 @@ runTest("SharedStorage.marketWidgetRowsPersistence") {
     
     assertEqual(storage.marketWidgetRows, MarketWidgetRowOption.defaultRows)
     
-    let custom: [MarketWidgetRowOption] = [.portfolioCompact, .lyx018, .btc]
+    let custom: [MarketWidgetRowOption] = [.portfolioCompact, .portfolioSemiconductors, .btc]
     storage.marketWidgetRows = custom
     assertEqual(storage.marketWidgetRows, custom)
     

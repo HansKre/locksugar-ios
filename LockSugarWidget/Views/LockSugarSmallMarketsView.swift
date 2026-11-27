@@ -44,6 +44,10 @@ public struct LockSugarSmallMarketsView: View {
         PortfolioSummary.calculate(from: marketQuotes)
     }
     
+    private var semiconductorsSummary: PortfolioSummary? {
+        PortfolioSummary.calculateSemiconductors(from: marketQuotes)
+    }
+    
     public var body: some View {
         GeometryReader { geometry in
             let separatorBlockHeight: CGFloat = 9
@@ -94,7 +98,9 @@ public struct LockSugarSmallMarketsView: View {
         case .lyx0q9:
             marketRow(asset: .lyx0q9, quote: marketQuotes.first(where: { $0.asset == .lyx0q9 }))
         case .portfolioCompact:
-            portfolioCompactRow(summary: portfolioSummary)
+            portfolioCompactRow(summary: portfolioSummary, placeholderLabel: "Portfolio")
+        case .portfolioSemiconductors:
+            portfolioCompactRow(summary: semiconductorsSummary, placeholderLabel: "Semic")
         }
     }
     
@@ -150,7 +156,7 @@ public struct LockSugarSmallMarketsView: View {
     }
     
     @ViewBuilder
-    private func portfolioCompactRow(summary: PortfolioSummary?) -> some View {
+    private func portfolioCompactRow(summary: PortfolioSummary?, placeholderLabel: String) -> some View {
         if let summary = summary {
             HStack(spacing: 0) {
                 (
@@ -178,7 +184,7 @@ public struct LockSugarSmallMarketsView: View {
             }
         } else {
             HStack(spacing: 4) {
-                portfolioPlaceholderRow(label: "Portfolio")
+                portfolioPlaceholderRow(label: placeholderLabel)
             }
         }
     }
