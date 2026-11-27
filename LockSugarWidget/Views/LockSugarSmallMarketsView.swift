@@ -209,35 +209,33 @@ public struct LockSugarSmallMarketsView: View {
     
     @ViewBuilder
     private func portfolioCompactRow(summary: PortfolioSummary?) -> some View {
-        HStack(spacing: 4) {
-            if let summary = summary {
-                Text(summary.formattedTotalValue)
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                
-                Spacer(minLength: 2)
-                
-                HStack(spacing: 3) {
-                    signedPairBlock(
-                        totalText: summary.formattedTotalPercent,
-                        totalPositive: summary.totalPercent >= 0,
-                        firstText: summary.formattedSp500Percent,
-                        firstPositive: summary.sp500Percent >= 0,
-                        secondText: summary.formattedBtcPercent,
-                        secondPositive: summary.btcPercent >= 0
-                    )
-                    
-                    Text(summary.formattedTotalGain)
+        if let summary = summary {
+            HStack(spacing: 0) {
+                (
+                    Text(summary.formattedTotalValue)
+                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                        .foregroundColor(.primary)
+                    + Text(summary.formattedTotalPercent)
                         .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .monospacedDigit()
+                        .foregroundColor(summary.totalPercent >= 0 ? .green : .red)
+                    + Text(summary.formattedSp500Percent)
+                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                        .foregroundColor(summary.sp500Percent >= 0 ? .green : .red)
+                    + Text(summary.formattedBtcPercent)
+                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                        .foregroundColor(summary.btcPercent >= 0 ? .green : .red)
+                    + Text(summary.formattedTotalGain)
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundColor(summary.totalDayGain >= 0 ? .green : .red)
-                        .lineLimit(1)
-                }
-                .minimumScaleFactor(0.72)
-            } else {
+                )
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                
+                Spacer(minLength: 0)
+            }
+        } else {
+            HStack(spacing: 4) {
                 portfolioPlaceholderRow(label: "Portfolio")
             }
         }
@@ -252,31 +250,29 @@ public struct LockSugarSmallMarketsView: View {
         secondText: String,
         secondPositive: Bool
     ) -> some View {
-        HStack(spacing: 1) {
+        (
             Text(totalText)
                 .font(.system(size: 10, weight: .bold, design: .rounded))
-                .monospacedDigit()
                 .foregroundColor(totalPositive ? .green : .red)
-            Text("(")
+            + Text("(")
                 .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                 .foregroundColor(.secondary)
-            Text(firstText)
+            + Text(firstText)
                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                .monospacedDigit()
                 .foregroundColor(firstPositive ? .green : .red)
-            Text("/")
+            + Text("/")
                 .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                 .foregroundColor(.secondary)
-            Text(secondText)
+            + Text(secondText)
                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                .monospacedDigit()
                 .foregroundColor(secondPositive ? .green : .red)
-            Text(")")
+            + Text(")")
                 .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                 .foregroundColor(.secondary)
-        }
+        )
+        .monospacedDigit()
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
+        .minimumScaleFactor(0.75)
     }
     
     @ViewBuilder
