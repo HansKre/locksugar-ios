@@ -207,7 +207,8 @@ struct LockSugarWidgetEntryView: View {
                     historyDurationHours: entry.historyDurationHours,
                     marketQuotes: entry.marketQuotes
                 )
-                .padding(10)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 10)
             case .systemMedium:
                 LockSugarMediumView(
                     reading: entry.reading,

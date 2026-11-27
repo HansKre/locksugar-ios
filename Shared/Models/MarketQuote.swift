@@ -100,19 +100,42 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
         return "\(asset.currencySymbol)\(numberString)"
     }
     
+    public var formattedCompactPrice: String {
+        if asset == .btc && price >= 1000 {
+            return String(format: "%@%.1fk", locale: Locale(identifier: "en_US_POSIX"), asset.currencySymbol, price / 1000.0)
+        }
+        return formattedPrice
+    }
+    
     public var formattedChangePercent: String {
         Self.formatChangePercent(changePercent)
     }
     
     public var formattedSecondaryChangePercent: String? {
-        secondaryChangePercent.map(Self.formatChangePercent)
+        secondaryChangePercent.map { Self.formatChangePercent($0) }
     }
     
-    public static func formatChangePercent(_ value: Double) -> String {
+    public var formattedCompactPrimaryChange: String {
+        if secondaryChangePercent != nil {
+            return Self.formatChangePercent(changePercent, maxDecimals: 1, includePercentSign: false)
+        }
+        return formattedChangePercent
+    }
+    
+    public var formattedCompactSecondaryChange: String? {
+        secondaryChangePercent.map { Self.formatChangePercent($0, maxDecimals: 1, includePercentSign: true) }
+    }
+    
+    public static func formatChangePercent(
+        _ value: Double,
+        maxDecimals: Int = 2,
+        includePercentSign: Bool = true
+    ) -> String {
         let absVal = abs(value)
         let sign = value >= 0 ? "+" : "-"
-        let decimals = absVal >= 10.0 ? 1 : 2
-        return String(format: "%@%.\(decimals)f%%", sign, absVal)
+        let decimals = absVal >= 10.0 ? 1 : maxDecimals
+        let suffix = includePercentSign ? "%" : ""
+        return String(format: "%@%.\(decimals)f%@", locale: Locale(identifier: "en_US_POSIX"), sign, absVal, suffix)
     }
     
     public static var previewMocks: [MarketQuote] {
