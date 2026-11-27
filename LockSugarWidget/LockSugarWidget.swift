@@ -214,8 +214,7 @@ struct LockSugarWidgetEntryView: View {
                     marketQuotes: entry.marketQuotes,
                     selectedRows: entry.marketWidgetRows
                 )
-                .padding(.horizontal, 8)
-                .padding(.vertical, 8)
+                .padding(10)
             case .systemMedium:
                 LockSugarMediumView(
                     reading: entry.reading,
