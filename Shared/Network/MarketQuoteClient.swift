@@ -90,13 +90,15 @@ public final class MarketQuoteClient {
         }
         if asset == .btc {
             async let usdQuote = fetchYahooChart(symbol: asset.yahooSymbol, asset: asset, now: now)
-            async let eurQuote = try? fetchYahooChart(symbol: "BTC-EUR", asset: asset, now: now)
+            async let eurQuote = fetchBtcEurQuote(now: now)
             let primary = try await usdQuote
             let secondary = await eurQuote
             return MarketQuote(
                 asset: primary.asset,
                 price: primary.price,
                 previousClose: primary.previousClose,
+                secondaryPrice: secondary?.price,
+                secondaryPreviousClose: secondary?.previousClose,
                 secondaryChangePercent: secondary?.changePercent,
                 marketTime: primary.marketTime,
                 fetchedAt: primary.fetchedAt
@@ -105,8 +107,24 @@ public final class MarketQuoteClient {
         return try await fetchYahooQuote(for: asset, now: now)
     }
     
+    /// Fetches BTC-EUR from Onvista (Bitfinex) first, falling back to Yahoo Finance `BTC-EUR`.
+    private func fetchBtcEurQuote(now: Date) async -> MarketQuote? {
+        if let onvista = try? await fetchOnvistaCryptoQuote(symbol: "BTCEUR", asset: .btc, now: now) {
+            return onvista
+        }
+        return try? await fetchYahooChart(symbol: "BTC-EUR", asset: .btc, now: now)
+    }
+    
+    public func fetchOnvistaCryptoQuote(symbol: String, asset: MarketAsset, now: Date = Date()) async throws -> MarketQuote {
+        try await fetchOnvistaSnapshot(path: "crypto/\(symbol)/snapshot", asset: asset, now: now)
+    }
+    
     public func fetchOnvistaQuote(entityId: String, asset: MarketAsset, now: Date = Date()) async throws -> MarketQuote {
-        guard let url = URL(string: "https://api.onvista.de/api/v1/funds/\(entityId)/snapshot") else {
+        try await fetchOnvistaSnapshot(path: "funds/\(entityId)/snapshot", asset: asset, now: now)
+    }
+    
+    private func fetchOnvistaSnapshot(path: String, asset: MarketAsset, now: Date) async throws -> MarketQuote {
+        guard let url = URL(string: "https://api.onvista.de/api/v1/\(path)") else {
             throw MarketQuoteError.invalidURL
         }
         

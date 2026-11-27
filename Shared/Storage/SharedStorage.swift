@@ -45,6 +45,7 @@ public final class SharedStorage {
         public static let widgetTapCustomURL = "locksugar_widget_tap_custom_url"
         public static let insulinShortcutName = "locksugar_insulin_shortcut_name"
         public static let cachedMarketQuotes = "locksugar_cached_market_quotes"
+        public static let marketWidgetRows = "locksugar_market_widget_rows"
     }
     
     public let userDefaults: UserDefaults
@@ -112,6 +113,21 @@ public final class SharedStorage {
             } else {
                 userDefaults.removeObject(forKey: Key.cachedMarketQuotes)
             }
+        }
+    }
+    
+    public var marketWidgetRows: [MarketWidgetRowOption] {
+        get {
+            guard let rawValues = userDefaults.stringArray(forKey: Key.marketWidgetRows) else {
+                return MarketWidgetRowOption.defaultRows
+            }
+            let decoded = rawValues.compactMap(MarketWidgetRowOption.init(rawValue:))
+            return decoded.count == 3 ? decoded : MarketWidgetRowOption.defaultRows
+        }
+        set {
+            let normalized = Array(newValue.prefix(3))
+            let values = normalized.count == 3 ? normalized : MarketWidgetRowOption.defaultRows
+            userDefaults.set(values.map(\.rawValue), forKey: Key.marketWidgetRows)
         }
     }
     
@@ -295,5 +311,6 @@ public final class SharedStorage {
         userDefaults.removeObject(forKey: Key.widgetTapCustomURL)
         userDefaults.removeObject(forKey: Key.insulinShortcutName)
         userDefaults.removeObject(forKey: Key.cachedMarketQuotes)
+        userDefaults.removeObject(forKey: Key.marketWidgetRows)
     }
 }
