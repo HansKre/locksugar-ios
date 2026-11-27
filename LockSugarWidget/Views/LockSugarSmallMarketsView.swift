@@ -50,7 +50,7 @@ public struct LockSugarSmallMarketsView: View {
     
     public var body: some View {
         GeometryReader { geometry in
-            let separatorBlockHeight: CGFloat = 9
+            let separatorBlockHeight: CGFloat = 7
             let halfHeight = max(0, (geometry.size.height - separatorBlockHeight) / 2.0)
             
             Button(intent: RefreshMarketsIntent()) {
@@ -71,14 +71,17 @@ public struct LockSugarSmallMarketsView: View {
                     .frame(height: halfHeight)
                     
                     Divider()
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 3)
                     
                     VStack(spacing: 0) {
-                        ForEach(Array(selectedRows.enumerated()), id: \.offset) { _, rowOption in
+                        ForEach(Array(selectedRows.enumerated()), id: \.offset) { index, rowOption in
                             rowView(for: rowOption)
-                                .frame(maxHeight: .infinity)
+                            if index < selectedRows.count - 1 {
+                                Spacer(minLength: 6)
+                            }
                         }
                     }
+                    .padding(.vertical, 1)
                     .frame(height: halfHeight)
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height)
