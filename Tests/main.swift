@@ -1064,6 +1064,34 @@ runTest("MarketQuote.portfolioBtcLabelRounding") {
     assertEqual(btc55_8k.formattedPortfolioBtcLabel, "55.8k")
 }
 
+runTest("MarketQuote.portfolioBtcGainFormatting") {
+    let now = Date()
+    // 0.44675749 * (55950 - 55020) = +415.48 -> +0.4k
+    let positiveGain = MarketQuote(asset: .btc, price: 61442.68, previousClose: 60378.20, secondaryPrice: 55950.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
+    assertEqual(positiveGain.formattedPortfolioBtcGain, "+0.4k")
+    
+    // 0.44675749 * (125000 - 120000) = +2233.79 -> +2.2k
+    let largerPositiveGain = MarketQuote(asset: .btc, price: 135000.0, previousClose: 130000.0, secondaryPrice: 125000.0, secondaryPreviousClose: 120000.0, marketTime: now, fetchedAt: now)
+    assertEqual(largerPositiveGain.formattedPortfolioBtcGain, "+2.2k")
+    
+    // 0.44675749 * (54020 - 55020) = -446.76 -> -0.4k
+    let negativeGain = MarketQuote(asset: .btc, price: 60000.0, previousClose: 61000.0, secondaryPrice: 54020.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
+    assertEqual(negativeGain.formattedPortfolioBtcGain, "-0.4k")
+    
+    // 0.44675749 * (55020 - 55020) = 0 -> +0.0k
+    let zeroGain = MarketQuote(asset: .btc, price: 61000.0, previousClose: 61000.0, secondaryPrice: 55020.0, secondaryPreviousClose: 55020.0, marketTime: now, fetchedAt: now)
+    assertEqual(zeroGain.formattedPortfolioBtcGain, "+0.0k")
+    
+    // Missing secondaryPreviousClose or non-BTC asset -> nil
+    let missingPrevClose = MarketQuote(asset: .btc, price: 61442.68, previousClose: 60378.20, secondaryPrice: 55950.0, secondaryPreviousClose: nil, marketTime: now, fetchedAt: now)
+    assertTrue(missingPrevClose.portfolioBtcDayGain == nil)
+    assertTrue(missingPrevClose.formattedPortfolioBtcGain == nil)
+    
+    let nonBtc = MarketQuote(asset: .lyx0q9, price: 4.86, previousClose: 4.79, secondaryPrice: 4.86, secondaryPreviousClose: 4.79, marketTime: now, fetchedAt: now)
+    assertTrue(nonBtc.portfolioBtcDayGain == nil)
+    assertTrue(nonBtc.formattedPortfolioBtcGain == nil)
+}
+
 runTest("SharedStorage.marketWidgetRowsPersistence") {
     let suiteName = "MarketWidgetRowsTests_\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suiteName)!

@@ -155,6 +155,22 @@ public struct MarketQuote: Codable, Equatable, Identifiable {
         return String(format: "%.1fk", locale: Locale(identifier: "en_US_POSIX"), eurValueInThousands)
     }
     
+    public var portfolioBtcDayGain: Double? {
+        guard asset == .btc,
+              let eurPrice = secondaryPrice, eurPrice > 0,
+              let eurPrevClose = secondaryPreviousClose, eurPrevClose > 0 else {
+            return nil
+        }
+        return Self.portfolioBtcShares * (eurPrice - eurPrevClose)
+    }
+    
+    public var formattedPortfolioBtcGain: String? {
+        guard let dayGain = portfolioBtcDayGain else { return nil }
+        let sign = dayGain >= 0 ? "+" : "-"
+        let absGainInThousands = abs(dayGain) / 1_000.0
+        return String(format: "%@%.1fk", locale: Locale(identifier: "en_US_POSIX"), sign, absGainInThousands)
+    }
+    
     public var formattedChangePercent: String {
         Self.formatChangePercent(changePercent)
     }

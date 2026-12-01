@@ -167,32 +167,29 @@ public struct LockSugarSmallMarketsView: View {
                     .font(.system(size: 9.5, weight: .bold, design: .rounded))
                     .foregroundColor((quote.secondaryChangePercent ?? 0) >= 0 ? .green : .red)
             } ?? Text("")
+            let gainPart = quote.formattedPortfolioBtcGain.map { gainText in
+                Text(" ")
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                + Text(gainText)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundColor((quote.portfolioBtcDayGain ?? 0) >= 0 ? .green : .red)
+            } ?? Text("")
             
-            HStack(spacing: 0) {
+            compactZeroGapRow(
                 Text(label)
                     .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                    .monospacedDigit()
                     .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                
-                Spacer(minLength: 6)
-                
-                (
-                    Text(quote.formattedCompactPrice)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(.primary)
-                    + Text(" ")
-                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    + Text(quote.formattedCompactPrimaryChange)
-                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                        .foregroundColor(quote.isPositive ? .green : .red)
-                    + secondaryPart
-                )
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            }
+                + Text(quote.formattedCompactPrice)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundColor(.primary)
+                + Text(" ")
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                + Text(quote.formattedCompactPrimaryChange)
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .foregroundColor(quote.isPositive ? .green : .red)
+                + secondaryPart
+                + gainPart
+            )
         } else {
             HStack(spacing: 4) {
                 portfolioPlaceholderRow(label: "BTC")
